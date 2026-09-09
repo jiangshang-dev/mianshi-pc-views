@@ -1,0 +1,79 @@
+import dayjs from 'dayjs'
+import relativeTime from 'dayjs/plugin/relativeTime'
+import 'dayjs/locale/zh-cn'
+
+dayjs.extend(relativeTime)
+dayjs.locale('zh-cn')
+
+export function fileUrl(path?: string | null) {
+  if (!path) return ''
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) return path
+  const base = import.meta.env.DEV ? '' : (import.meta.env.VITE_APP_API_BASE_URL || '')
+  const normalized = path.replace(/\\/g, '/').replace(/^\/+/, '')
+  if (normalized.startsWith('user/common/static/')) return `${base}/${normalized}`
+  return `${base}/user/common/static/${normalized}`
+}
+
+export function fromNow(value?: string) {
+  if (!value) return ''
+  const d = dayjs(value)
+  return d.isValid() ? d.fromNow() : value
+}
+
+export function formatTime(value?: string) {
+  if (!value) return ''
+  const d = dayjs(value)
+  return d.isValid() ? d.format('YYYY-MM-DD HH:mm') : value
+}
+
+export function fenText(fen?: number) {
+  const v = fen ?? 0
+  return `¥${(v / 100).toFixed(2)}`
+}
+
+export function pointsText(points?: number) {
+  const v = points ?? 0
+  return v <= 0 ? '免费' : `${v} 积分`
+}
+
+export function productPrice(payType?: string, points?: number, cashFen?: number) {
+  const pay = payType || 'points'
+  const pts = points ?? 0
+  const cash = cashFen ?? 0
+  if (pay === 'both') return `${pointsText(pts)} / ${cash <= 0 ? '免费' : fenText(cash)}`
+  if (pay === 'cash') return cash <= 0 ? '免费' : fenText(cash)
+  return pointsText(pts)
+}
+
+export function goodsLabel(type?: string) {
+  if (type === 'physical') return '实物'
+  if (type === 'pan') return '网盘'
+  return '虚拟'
+}
+
+export function orderStatusLabel(status?: string) {
+  const map: Record<string, string> = {
+    pending_pay: '待支付',
+    paid: '待发货',
+    shipped: '已发货',
+    received: '已完成',
+    cancelled: '已取消',
+  }
+  return status ? map[status] || status : ''
+}
+
+export function blogStatusLabel(status?: number) {
+  if (status === 1) return '已上架'
+  if (status === 2) return '已驳回'
+  return '待审核'
+}
+
+export function countText(n?: number) {
+  const v = n ?? 0
+  if (v >= 10000) return `${(v / 10000).toFixed(1)}万`
+  return String(v)
+}
+
+export function numText(n?: number) {
+  return (n ?? 0).toLocaleString('zh-CN')
+}

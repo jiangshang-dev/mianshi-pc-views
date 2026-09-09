@@ -1,0 +1,280 @@
+import { get, post, put, unwrapMessage, http } from './http'
+import { consumeAiSse, type AiStreamSnapshot } from '@/utils/sse'
+import type {
+  BlogArticle,
+  BlogCategory,
+  BlogComment,
+  Category,
+  CategoryGroup,
+  CheckinResult,
+  ForumCategory,
+  ForumPost,
+  ForumReply,
+  InterviewOptions,
+  AiSession,
+  LoginResult,
+  MallAddress,
+  MallMe,
+  MallOrder,
+  MallCategory,
+  MallProduct,
+  MemberMe,
+  PageResult,
+  PointsMe,
+  QuestionItem,
+  ResumeInfo,
+  TodayStudy,
+  UserInfo,
+} from '@/types/models'
+
+export const authApi = {
+  passwordLogin: (account: string, password: string) =>
+    post<LoginResult>('/user/auth/passwordLogin', { account, password, clientSource: 'pc' }),
+  sendEmailCode: (email: string, scene = 'login') =>
+    unwrapMessage('/user/auth/sendEmailCode', { email, scene }),
+  emailLogin: (email: string, code: string) =>
+    post<LoginResult>('/user/auth/emailLogin', { email, code, clientSource: 'pc' }),
+  sendResetCode: (account: string) => unwrapMessage('/user/auth/sendResetPasswordCode', { account }),
+  resetPassword: (payload: { account: string; code: string; newPassword: string; confirmPassword: string }) =>
+    unwrapMessage('/user/auth/resetPassword', payload),
+  info: () => get<UserInfo>('/user/auth/info'),
+}
+
+export const profileApi = {
+  get: () => get<UserInfo>('/user/profile'),
+  update: (payload: Partial<UserInfo>) => put<UserInfo>('/user/profile', payload),
+  changePassword: (payload: { oldPassword?: string; newPassword: string; confirmPassword: string }) =>
+    unwrapMessage('/user/account/changePassword', payload),
+}
+
+export const studyApi = {
+  today: (userId?: string | number) => get<TodayStudy>('/api/study/today', userId ? { userId } : {}),
+}
+
+export const questionApi = {
+  categoryGroups: () => get<CategoryGroup[]>('/api/category-groups'),
+  categories: () => get<Category[]>('/api/categories'),
+  hot: (limit = 8) => get<QuestionItem[]>('/api/questions/hot', { limit }),
+  search: (q: string) => get<QuestionItem[]>('/api/questions/search', { q }),
+  list: (categoryId: string) => get<QuestionItem[]>('/api/questions', { categoryId }),
+  detail: (id: string) => get<QuestionItem>(`/api/questions/${id}`),
+}
+
+export const blogApi = {
+  categories: () => get<BlogCategory[]>('/api/blog/categories'),
+  articles: (params: { categoryId?: string; q?: string; pageNo?: number; pageSize?: number }) =>
+    get<PageResult<BlogArticle>>('/api/blog/articles', params),
+  detail: (id: string) => get<BlogArticle>(`/api/blog/articles/${id}`),
+  like: (id: string) => post<{ on: boolean; count: number }>(`/api/blog/articles/${id}/like`),
+  favorite: (id: string) => post<{ on: boolean; count: number }>(`/api/blog/articles/${id}/favorite`),
+  favorites: () => get<BlogArticle[]>('/api/blog/favorites'),
+  comments: (id: string) => get<BlogComment[]>(`/api/blog/articles/${id}/comments`),
+  postComment: (id: string, content: string, parentId = '') =>
+    post<BlogComment>(`/api/blog/articles/${id}/comments`, { content, parentId }),
+  submit: (payload: Partial<BlogArticle> & { categoryId: string; title: string; content: string }) =>
+    post<BlogArticle>('/api/blog/articles', payload),
+  mine: (pageNo = 1, pageSize = 10) => get<PageResult<BlogArticle>>('/api/blog/mine', { pageNo, pageSize }),
+  mineDetail: (id: string) => get<BlogArticle>(`/api/blog/mine/${id}`),
+  deleteOwn: (id: string) => post<string>(`/api/blog/articles/${id}/delete`),
+}
+
+export const forumApi = {
+  categories: () => get<ForumCategory[]>('/api/forum/categories'),
+  posts: (params: { categoryId?: string; pageNo?: number; pageSize?: number; sort?: string; keyword?: string }) =>
+    get<PageResult<ForumPost>>('/api/forum/posts', params),
+  detail: (id: string) => get<ForumPost>(`/api/forum/posts/${id}`),
+  create: (payload: { categoryId: string; title: string; content: string; images?: string[] }) =>
+    post<ForumPost>('/api/forum/posts', payload),
+  reply: (payload: { postId: string; parentId?: string; content: string }) =>
+    post<ForumReply>('/api/forum/replies', payload),
+  deleteReply: (id: string) => post<string>(`/api/forum/replies/${id}/delete`),
+  like: (targetType: string, targetId: string) =>
+    post<{ on: boolean; count: number }>('/api/forum/like', undefined, { params: { targetType, targetId } }),
+  favorite: (id: string) => post<{ on: boolean; count: number }>(`/api/forum/posts/${id}/favorite`),
+}
+
+export const contentReportApi = {
+  submit: (payload: {
+    targetType: string
+    targetId: string
+    targetTitle?: string
+    reportType: string
+    content?: string
+  }) => post<string>('/api/content-reports', payload),
+}
+
+export const mallApi = {
+  categories: () => get<MallCategory[]>('/api/mall/categories'),
+  products: (categoryId?: string) => get<MallProduct[]>('/api/mall/products', categoryId ? { categoryId } : {}),
+  product: (id: string) => get<MallProduct>(`/api/mall/products/${id}`),
+  me: () => get<MallMe>('/api/mall/me'),
+  addresses: () => get<MallAddress[]>('/api/mall/addresses'),
+  saveAddress: (payload: MallAddress) => post<MallAddress>('/api/mall/addresses', payload),
+  deleteAddress: (id: string) => post<string>(`/api/mall/addresses/${id}/delete`),
+  createOrder: (payload: { productId: string; quantity: number; addressId?: string; remark?: string; payType?: string }) =>
+    post<MallOrder>('/api/mall/orders', payload),
+  orders: (pageNo = 1, pageSize = 20) => get<PageResult<MallOrder>>('/api/mall/orders', { pageNo, pageSize }),
+  order: (id: string) => get<MallOrder>(`/api/mall/orders/${id}`),
+  cancel: (id: string) => post<MallOrder>(`/api/mall/orders/${id}/cancel`),
+  confirm: (id: string) => post<MallOrder>(`/api/mall/orders/${id}/confirm`),
+}
+
+export const pointsApi = {
+  me: () => get<PointsMe>('/api/points/me'),
+  checkin: () => post<CheckinResult>('/api/points/checkin'),
+}
+
+export const memberApi = {
+  me: () => get<MemberMe>('/api/member/me'),
+}
+
+export const interviewApi = {
+  options: () => get<InterviewOptions>('/api/interview/options'),
+  sessions: (userId: string | number, scene = 'interview') =>
+    get<AiSession[]>('/api/ai/sessions', { userId, scene }),
+}
+
+function guessResumeMime(name: string) {
+  const lower = name.toLowerCase()
+  if (lower.endsWith('.pdf')) return 'application/pdf'
+  if (lower.endsWith('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  if (lower.endsWith('.doc')) return 'application/msword'
+  if (lower.endsWith('.md')) return 'text/markdown'
+  if (lower.endsWith('.txt')) return 'text/plain'
+  return 'application/octet-stream'
+}
+
+/** 与 App ResumeRepository.extractTextFull 对齐：txt/md 读正文，PDF/Word 先给占位说明 */
+async function readResumeTextLikeApp(file: File) {
+  const name = file.name || 'resume'
+  const lower = name.toLowerCase()
+  if (lower.endsWith('.txt') || lower.endsWith('.md')) {
+    const text = (await file.text()).replace(/\r\n/g, '\n').trim()
+    return text.length > 12000 ? `${text.slice(0, 12000)}…` : text
+  }
+  return `已上传简历「${name}」，服务端将解析 PDF/Word 内容并用于个性化面试。`
+}
+
+function resumePreview(text: string) {
+  const normalized = (text || '').trim()
+  return normalized.length <= 2000 ? normalized : `${normalized.slice(0, 2000)}…`
+}
+
+export const resumeApi = {
+  current: (userId: string | number) => get<ResumeInfo | null>('/api/resume/current', { userId }),
+  save: (body: {
+    userId: string | number
+    fileName?: string
+    fileSize?: number
+    mimeType?: string
+    textPreview?: string
+    textContent?: string
+  }) => post<ResumeInfo>('/api/resume/current', body),
+  clear: (userId: string | number) =>
+    post<string>('/api/resume/clear', {
+      userId,
+      fileName: '',
+      fileSize: 0,
+      mimeType: '',
+      textPreview: '',
+      textContent: '',
+    }),
+  /** 与 App 相同：POST /api/resume/upload，字段 userId + file */
+  async upload(userId: string | number, file: File) {
+    if (!userId) throw new Error('请先登录后再上传简历')
+    const mime = file.type || guessResumeMime(file.name)
+    const named = new File([file], file.name || `resume_${Date.now()}.pdf`, { type: mime })
+    const form = new FormData()
+    form.append('userId', String(userId))
+    form.append('file', named, named.name)
+
+    const token = (await import('@/utils/auth')).getToken()
+    const base = import.meta.env.DEV ? '' : import.meta.env.VITE_APP_API_BASE_URL
+    // 与 App HttpClient.postMultipart 一致：不要手写 Content-Type，由浏览器带 boundary
+    const resp = await fetch(`${base}/api/resume/upload`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        Authorization: token ? `Bearer ${token}` : '',
+        'X-Login-Device': 'PC Web',
+      },
+      body: form,
+    })
+    const data = (await resp.json().catch(() => ({}))) as {
+      success?: boolean
+      message?: string
+      result?: ResumeInfo
+      data?: ResumeInfo
+    }
+    if (resp.ok && data.success !== false) {
+      const vo = data.result ?? data.data
+      if (vo) return vo
+    }
+
+    // App 上传失败会静默保留本地；PC 无本地库，改走 App 同款保存接口 /api/resume/current
+    const text = await readResumeTextLikeApp(named)
+    return resumeApi.save({
+      userId,
+      fileName: named.name,
+      fileSize: named.size,
+      mimeType: mime,
+      textPreview: resumePreview(text),
+      textContent: text,
+    })
+  },
+}
+
+export async function uploadFile(file: File, biz = 'blog') {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('biz', biz)
+  const resp = await http.post<{ result?: { url?: string; path?: string } }>('/user/upload', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 30000,
+  })
+  const result = resp.data.result
+  return result?.url || result?.path || ''
+}
+
+async function openAiStream(path: string, body: Record<string, unknown>, signal?: AbortSignal) {
+  const token = (await import('@/utils/auth')).getToken()
+  const base = import.meta.env.DEV ? '' : import.meta.env.VITE_APP_API_BASE_URL
+  return fetch(`${base}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      Authorization: token ? `Bearer ${token}` : '',
+      'X-Login-Device': 'PC Web',
+      'Cache-Control': 'no-cache',
+    },
+    body: JSON.stringify(body),
+    signal,
+  })
+}
+
+export async function streamInterview(
+  body: Record<string, unknown>,
+  onChunk: (snap: AiStreamSnapshot) => void,
+  signal?: AbortSignal,
+) {
+  const resp = await openAiStream('/api/ai/interview', body, signal)
+  const snap = await consumeAiSse(resp, (next) => {
+    if (next.sessionId) (body as { sessionId?: string }).sessionId = next.sessionId
+    onChunk(next)
+  })
+  if (snap.sessionId) (body as { sessionId?: string }).sessionId = snap.sessionId
+  if (snap.phase === 'error' && !snap.markdown) throw new Error('面试服务暂不可用')
+  return snap
+}
+
+export async function streamQuestionAi(
+  body: Record<string, unknown>,
+  onChunk: (text: string, snap?: AiStreamSnapshot) => void,
+  signal?: AbortSignal,
+) {
+  const resp = await openAiStream('/api/ai/chat', body, signal)
+  const snap = await consumeAiSse(resp, (next) => onChunk(next.markdown, next))
+  onChunk(snap.markdown, snap)
+  return snap.markdown
+}
