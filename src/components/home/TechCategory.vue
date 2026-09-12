@@ -9,7 +9,7 @@ defineProps<{
 const router = useRouter()
 
 function openAll() {
-  router.push('/question-bank')
+  router.push('/question')
 }
 
 function openItem(item: HomeTechCategory) {
@@ -17,7 +17,7 @@ function openItem(item: HomeTechCategory) {
     openAll()
     return
   }
-  router.push({ path: '/question-bank', query: { skill: item.query } })
+  router.push({ path: '/question', query: { skill: item.query } })
 }
 </script>
 

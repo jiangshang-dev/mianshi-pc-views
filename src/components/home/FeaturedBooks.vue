@@ -10,7 +10,7 @@ defineProps<{
 const router = useRouter()
 
 function openMore() {
-  router.push('/books')
+  router.push('/book')
 }
 
 function openBook(item: HomeBookItem) {

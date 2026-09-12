@@ -1,11 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import HomeHeader from '@/components/home/HomeHeader.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
+
+const route = useRoute()
+const motto = computed(() => (route.meta.motto as string) || undefined)
 </script>
 
 <template>
   <div class="shell">
-    <HomeHeader />
+    <HomeHeader :motto="motto" />
     <main class="main">
       <router-view />
     </main>
@@ -13,7 +18,7 @@ import SiteFooter from '@/components/SiteFooter.vue'
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .shell {
   min-height: 100vh;
   display: flex;

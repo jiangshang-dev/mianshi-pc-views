@@ -52,7 +52,8 @@ async function loadQuestions(categoryId: string) {
   if (!categoryId) return
   loading.value = true
   try {
-    list.value = await questionApi.list(categoryId)
+    const raw = await questionApi.list({ categoryId, pageNo: 1, pageSize: 200 })
+    list.value = Array.isArray(raw) ? raw : raw.records || []
   } catch {
     list.value = []
   } finally {
@@ -64,7 +65,7 @@ async function openCategory(cat: Category) {
   keyword.value = ''
   rootCat.value = cat
   subId.value = ''
-  await router.replace({ path: '/question-bank', query: { categoryId: cat.id } })
+  await router.replace({ path: '/question', query: { categoryId: cat.id } })
   await loadQuestions(cat.id)
 }
 
@@ -73,7 +74,7 @@ async function selectSub(id: string) {
   const cid = id || rootCat.value?.id
   if (!cid) return
   await router.replace({
-    path: '/question-bank',
+    path: '/question',
     query: { categoryId: rootCat.value?.id, ...(id ? { subId: id } : {}) },
   })
   await loadQuestions(cid)
@@ -84,7 +85,7 @@ async function backToGroups() {
   subId.value = ''
   keyword.value = ''
   list.value = []
-  await router.replace({ path: '/question-bank' })
+  await router.replace({ path: '/question' })
 }
 
 async function doSearch(q: string) {

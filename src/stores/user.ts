@@ -32,6 +32,10 @@ export const useUserStore = defineStore('user', () => {
     return result
   }
 
+  async function register(username: string, password: string, confirmPassword: string) {
+    await authApi.register(username, password, confirmPassword)
+  }
+
   function applyLogin(nextToken: string, refresh?: string, info?: UserInfo) {
     token.value = nextToken
     setAuth(nextToken, refresh)
@@ -92,6 +96,7 @@ export const useUserStore = defineStore('user', () => {
     displayName,
     loginByPassword,
     loginByEmail,
+    register,
     bootstrap,
     refreshExtras,
     applyPoints,

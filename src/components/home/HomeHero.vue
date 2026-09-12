@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { SearchOutlined } from '@ant-design/icons-vue'
-import { homeHotKeywords } from '@/mock/home'
+import { homeHotKeywords } from '@/constants/home'
 
 const router = useRouter()
 const keyword = ref('')

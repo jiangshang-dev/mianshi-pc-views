@@ -35,6 +35,8 @@ export const authApi = {
     unwrapMessage('/user/auth/sendEmailCode', { email, scene }),
   emailLogin: (email: string, code: string) =>
     post<LoginResult>('/user/auth/emailLogin', { email, code, clientSource: 'pc' }),
+  register: (username: string, password: string, confirmPassword: string) =>
+    unwrapMessage('/user/auth/register', { username, password, confirmPassword, clientSource: 'pc' }),
   sendResetCode: (account: string) => unwrapMessage('/user/auth/sendResetPasswordCode', { account }),
   resetPassword: (payload: { account: string; code: string; newPassword: string; confirmPassword: string }) =>
     unwrapMessage('/user/auth/resetPassword', payload),
@@ -57,7 +59,12 @@ export const questionApi = {
   categories: () => get<Category[]>('/api/categories'),
   hot: (limit = 8) => get<QuestionItem[]>('/api/questions/hot', { limit }),
   search: (q: string) => get<QuestionItem[]>('/api/questions/search', { q }),
-  list: (categoryId: string) => get<QuestionItem[]>('/api/questions', { categoryId }),
+  list: (params: { categoryId?: string; difficulty?: string; pageNo?: number; pageSize?: number } | string) => {
+    if (typeof params === 'string') {
+      return get<PageResult<QuestionItem> | QuestionItem[]>('/api/questions', { categoryId: params })
+    }
+    return get<PageResult<QuestionItem> | QuestionItem[]>('/api/questions', params)
+  },
   detail: (id: string) => get<QuestionItem>(`/api/questions/${id}`),
 }
 
@@ -121,7 +128,8 @@ export const mallApi = {
 }
 
 export const bookApi = {
-  home: () => get<{ recommend?: BookItem[]; featured?: BookItem[] }>('/api/book/home'),
+  categories: () => get<Array<{ id: string; name?: string; icon?: string; bookCount?: number }>>('/api/book/categories'),
+  home: () => get<{ recommend?: BookItem[]; featured?: BookItem[]; weekly?: BookItem[]; categories?: Array<{ id: string; name?: string }> }>('/api/book/home'),
   list: (params?: { categoryId?: string; tab?: string; q?: string; filter?: string; pageNo?: number; pageSize?: number }) =>
     get<PageResult<BookItem>>('/api/book/list', params),
   detail: (id: string) => get<BookItem>(`/api/book/${id}`),

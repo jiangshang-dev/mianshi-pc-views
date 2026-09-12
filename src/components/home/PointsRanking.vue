@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { fileUrl } from '@/utils/format'
 import type { HomeRankTab, HomeRankUser } from '@/types/home'
-import { mockRankAll, mockRankMonth, mockRankWeek } from '@/mock/home'
 
 const props = defineProps<{
   week?: HomeRankUser[]
@@ -13,17 +12,10 @@ const props = defineProps<{
 const tab = ref<HomeRankTab>('week')
 
 const list = computed(() => {
-  if (tab.value === 'month') return props.month?.length ? props.month : mockRankMonth
-  if (tab.value === 'all') return props.all?.length ? props.all : mockRankAll
-  return props.week?.length ? props.week : mockRankWeek
+  if (tab.value === 'month') return props.month || []
+  if (tab.value === 'all') return props.all || []
+  return props.week || []
 })
-
-watch(
-  () => [props.week, props.month, props.all],
-  () => {
-    /* keep current tab */
-  },
-)
 </script>
 
 <template>
@@ -36,7 +28,7 @@ watch(
       <button type="button" :class="{ on: tab === 'month' }" @click="tab = 'month'">本月</button>
       <button type="button" :class="{ on: tab === 'all' }" @click="tab = 'all'">总榜</button>
     </div>
-    <div class="list">
+    <div v-if="list.length" class="list">
       <div v-for="item in list" :key="`${tab}-${item.id}`" class="row">
         <i :class="['rank', `r${item.rank}`]">{{ item.rank }}</i>
         <a-avatar :src="fileUrl(item.avatar)" :size="36">
@@ -46,6 +38,7 @@ watch(
         <em>{{ item.points.toLocaleString() }}</em>
       </div>
     </div>
+    <div v-else class="empty">暂无排行数据</div>
   </section>
 </template>
 
@@ -104,30 +97,19 @@ h2 {
 }
 .rank {
   width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
   font-style: normal;
-  font-size: 12px;
   font-weight: 700;
-  color: #64748b;
-  background: #e2e8f0;
-  flex-shrink: 0;
-}
-.rank.r1,
-.rank.r2,
-.rank.r3 {
-  color: #fff;
+  color: #94a3b8;
+  text-align: center;
 }
 .rank.r1 {
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #f59e0b;
 }
 .rank.r2 {
-  background: linear-gradient(135deg, #cbd5e1, #94a3b8);
+  color: #94a3b8;
 }
 .rank.r3 {
-  background: linear-gradient(135deg, #fdba74, #ea580c);
+  color: #d97706;
 }
 .name {
   flex: 1;
@@ -142,6 +124,12 @@ em {
   font-style: normal;
   color: #1677ff;
   font-weight: 600;
+  font-size: 13px;
+}
+.empty {
+  padding: 28px 0 12px;
+  text-align: center;
+  color: #94a3b8;
   font-size: 13px;
 }
 </style>

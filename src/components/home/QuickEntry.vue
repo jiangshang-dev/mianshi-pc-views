@@ -8,7 +8,7 @@ import {
   ProfileOutlined,
 } from '@ant-design/icons-vue'
 import type { HomeQuickEntry } from '@/types/home'
-import { homeQuickEntries } from '@/mock/home'
+import { homeQuickEntries } from '@/constants/home'
 
 const router = useRouter()
 

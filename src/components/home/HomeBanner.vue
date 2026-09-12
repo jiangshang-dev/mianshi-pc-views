@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 
 function start() {
-  router.push('/question-bank')
+  router.push('/question')
 }
 </script>
 

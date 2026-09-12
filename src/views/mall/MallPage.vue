@@ -1,265 +1,173 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
-import MallItemCard from '@/components/ui/MallItemCard.vue'
-import TagPill from '@/components/ui/TagPill.vue'
-import { mallApi, pointsApi } from '@/api'
+import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import { fileUrl, numText, pointsText } from '@/utils/format'
-import { mockProducts } from '@/mock/pc'
-import type { MallCategory, MallProduct, PointsMe } from '@/types/models'
+import PageHero from '@/components/common/PageHero.vue'
+import SearchBar from '@/components/common/SearchBar.vue'
+import PointsCard from '@/components/mall/PointsCard.vue'
+import MallCategory from '@/components/mall/MallCategory.vue'
+import ProductGrid from '@/components/mall/ProductGrid.vue'
+import { mallApi, pointsApi } from '@/api'
+import type { MallCategory as ApiCat, MallProduct } from '@/types/models'
+import type { MallCategoryItem, MallProductItem } from '@/types/mall'
+import { fileUrl } from '@/utils/format'
 
 const router = useRouter()
 const userStore = useUserStore()
-const products = ref<MallProduct[]>([])
-const categories = ref<MallCategory[]>([])
-const pointsMe = ref<PointsMe>({})
-const checking = ref(false)
-const tab = ref('')
+const keyword = ref('')
+const categoryId = ref('all')
+const sort = ref('recommend')
+const categories = ref<MallCategoryItem[]>([{ id: 'all', name: '全部商品', icon: '🛒' }])
+const products = ref<MallProductItem[]>([])
+const points = ref(0)
+const checkinReward = ref(10)
+const streak = ref(0)
+const todayChecked = ref(false)
+const loading = ref(false)
 
-const tasks = [
-  { title: '每日签到', points: 10, to: 'checkin' },
-  { title: '完成题库练习', points: 20, to: '/question-bank' },
-  { title: '发布专栏', points: 50, to: '/blog/compose' },
-  { title: '广场互动', points: 10, to: '/square' },
-]
-
-const filtered = computed(() => (tab.value ? products.value.filter((p) => p.categoryId === tab.value) : products.value))
-const displayPoints = computed(() => (userStore.loggedIn ? userStore.points || pointsMe.value.points || 0 : 0))
-const level = computed(() => {
-  const p = displayPoints.value
-  if (p >= 8000) return { lv: 5, next: 12000, from: 8000, name: '资深码农' }
-  if (p >= 2500) return { lv: 4, next: 3000, from: 1800, name: '进阶码农' }
-  if (p >= 2000) return { lv: 3, next: 4000, from: 2000, name: '成长码农' }
-  if (p >= 800) return { lv: 2, next: 2000, from: 800, name: '初级码农' }
-  return { lv: 1, next: 800, from: 0, name: '新人码农' }
-})
-const progress = computed(() => {
-  const span = level.value.next - level.value.from
-  return Math.min(100, Math.round(((displayPoints.value - level.value.from) / span) * 100))
-})
-const streakText = computed(() => {
-  if (!userStore.loggedIn) return '登录后查看签到'
-  return userStore.todayChecked
-    ? `今日已签到 · 连续 ${userStore.streak || 0} 天`
-    : `今日未签到 · 连续 ${userStore.streak || 0} 天`
-})
-
-function productIcon(p: MallProduct) {
-  if ((p.memberDays || 0) > 0 || /会员|VIP/i.test(p.name || '')) return '👑'
-  if (/面试|AI/.test(p.name || '')) return '🤖'
-  if (p.goodsType === 'pan' || /资料/.test(p.name || '')) return '📁'
-  if (p.goodsType === 'physical') return '🎁'
-  return '📘'
-}
-
-function needLogin(path?: string) {
-  if (userStore.loggedIn) {
-    if (path) router.push(path)
-    return true
+function toProduct(p: MallProduct): MallProductItem {
+  return {
+    id: p.id,
+    name: p.name || '商品',
+    cover: p.coverUrl ? fileUrl(p.coverUrl) : '🎁',
+    points: p.effectivePointsPrice ?? p.pointsPrice ?? 0,
+    categoryId: p.categoryId || 'all',
+    recommended: true,
+    isNew: false,
   }
-  router.push({ path: '/login', query: { redirect: path || '/points-mall' } })
-  return false
 }
 
-async function checkin() {
-  if (!needLogin()) return
-  checking.value = true
+async function loadMeta() {
+  const cats = await mallApi.categories().catch(() => [] as ApiCat[])
+  categories.value = [
+    { id: 'all', name: '全部商品', icon: '🛒' },
+    ...cats.map((c) => ({ id: c.id, name: c.name || '分类', icon: c.icon || '🎁' })),
+  ]
+  if (userStore.loggedIn) {
+    const me = await pointsApi.me().catch(() => null)
+    if (me) {
+      points.value = me.points || 0
+      streak.value = me.streak || 0
+      todayChecked.value = !!me.todayChecked
+      checkinReward.value = me.todayReward || 10
+      userStore.applyPoints(me)
+    }
+  }
+}
+
+async function loadProducts() {
+  loading.value = true
+  try {
+    const rows = await mallApi.products(categoryId.value === 'all' ? undefined : categoryId.value)
+    let list = (rows || []).map(toProduct)
+    const q = keyword.value.trim().toLowerCase()
+    if (q) list = list.filter((p) => p.name.toLowerCase().includes(q))
+    if (sort.value === 'asc') list = [...list].sort((a, b) => a.points - b.points)
+    if (sort.value === 'desc') list = [...list].sort((a, b) => b.points - a.points)
+    products.value = list
+  } catch {
+    products.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+function onSearch(q: string) {
+  keyword.value = q
+  void loadProducts()
+}
+
+async function onCheckin() {
+  if (!userStore.loggedIn) {
+    router.push({ path: '/login', query: { redirect: '/mall' } })
+    return
+  }
   try {
     const r = await pointsApi.checkin()
-    if (r.already) message.info('今天已经签到过了')
-    else message.success(`签到成功，+${r.awarded || 0} 积分`)
+    message.success(r.already ? '今日已签到' : `签到成功，+${r.awarded || checkinReward.value} 积分`)
+    todayChecked.value = true
     await userStore.refreshExtras()
-    pointsMe.value = await pointsApi.me().catch(() => pointsMe.value)
+    points.value = userStore.points
+    streak.value = userStore.streak
   } catch (e) {
-    message.error((e as Error).message)
-  } finally {
-    checking.value = false
+    message.error((e as Error).message || '签到失败')
   }
 }
 
-function goTask(to: string) {
-  if (to === 'checkin') void checkin()
-  else if (!userStore.loggedIn && (to === '/blog/compose')) needLogin(to)
-  else router.push(to)
+function onExchange(id: string) {
+  if (!userStore.loggedIn) {
+    router.push({ path: '/login', query: { redirect: `/mall/product/${id}` } })
+    return
+  }
+  router.push(`/mall/confirm/${id}`)
 }
 
+watch([categoryId, sort], () => void loadProducts())
 onMounted(async () => {
-  products.value = await mallApi.products().catch(() => [])
-  if (!products.value.length) products.value = mockProducts
-  categories.value = await mallApi.categories().catch(() => [])
-  if (userStore.loggedIn) {
-    await userStore.refreshExtras()
-    pointsMe.value = await pointsApi.me().catch(() => ({}))
-  }
+  await loadMeta()
+  await loadProducts()
 })
+
+const displayProducts = computed(() => products.value)
 </script>
 
 <template>
-  <div>
-    <div class="page-wrap">
-      <div class="toolbar">
-        <div class="tabs">
-          <TagPill :active="tab === ''" @click="tab = ''">全部</TagPill>
-          <TagPill
-            v-for="c in categories"
-            :key="c.id"
-            :active="tab === c.id"
-            @click="tab = c.id || ''"
-          >
-            {{ c.name }}
-          </TagPill>
-        </div>
-        <div class="actions">
-          <button class="btn-secondary btn-sm" type="button" @click="needLogin('/mall/orders')">兑换记录</button>
-          <button
-            class="btn-primary btn-sm"
-            type="button"
-            :disabled="checking || (userStore.loggedIn && userStore.todayChecked)"
-            @click="checkin"
-          >
-            {{ userStore.loggedIn && userStore.todayChecked ? '已签到' : '签到领积分' }}
-          </button>
-        </div>
-      </div>
+  <div class="mall-page">
+    <PageHero title="积分商城" subtitle="用积分兑换好礼，学习更有动力">
+      <template #search>
+        <SearchBar v-model="keyword" placeholder="搜索商品名称..." @search="onSearch" />
+      </template>
+      <template #illustration>
+        <div class="illu gift"><div class="box" /><div class="coin c1" /><div class="coin c2" /></div>
+      </template>
+    </PageHero>
 
+    <div class="page-wrap body">
+      <PointsCard
+        :points="points"
+        :checkin-reward="checkinReward"
+        :streak="streak"
+        :today-checked="todayChecked"
+        @checkin="onCheckin"
+      />
       <div class="layout">
-        <section class="main">
-          <div class="sec-hd">
-            <b>热门兑换</b>
-            <span class="hint">做任务赚积分，兑换会员、资料与服务</span>
-          </div>
-          <div class="grid">
-            <MallItemCard
-              v-for="item in filtered"
-              :key="item.id"
-              :cover="fileUrl(item.coverUrl)"
-              :icon="productIcon(item)"
-              :title="item.name || '商品'"
-              :desc="item.subtitle || item.categoryName"
-              :price="pointsText(item.effectivePointsPrice ?? item.pointsPrice)"
-              @click="router.push(item.id.startsWith('mock-') ? '/points-mall' : `/mall/product/${item.id}`)"
-            />
-            <div v-if="!filtered.length" class="empty">暂无商品</div>
-          </div>
-        </section>
-
-        <aside class="side">
-          <div class="ms-card pane points">
-            <div class="label">我的积分</div>
-            <div class="big">{{ userStore.loggedIn ? numText(displayPoints) : '--' }}</div>
-            <div class="lv">Lv.{{ level.lv }} {{ level.name }}</div>
-            <div class="bar"><i :style="{ width: (userStore.loggedIn ? progress : 0) + '%' }"></i></div>
-            <p v-if="userStore.loggedIn">距离 Lv.{{ level.lv + 1 }} 还需 {{ Math.max(0, level.next - displayPoints) }} 积分</p>
-            <p v-else>登录后查看积分与成长进度</p>
-            <div class="check" :class="{ muted: !userStore.loggedIn || !userStore.todayChecked }">{{ streakText }}</div>
-          </div>
-
-          <div class="ms-card pane">
-            <b>赚积分</b>
-            <div v-for="item in tasks" :key="item.title" class="task">
-              <div>
-                <span>{{ item.title }}</span>
-                <em>+{{ item.points }}</em>
-              </div>
-              <button class="btn-secondary btn-sm" type="button" @click="goTask(item.to)">去完成</button>
-            </div>
-          </div>
-        </aside>
+        <MallCategory :items="categories" :active-id="categoryId" @select="categoryId = $event" />
+        <div>
+          <p v-if="loading" class="tip">加载中...</p>
+          <ProductGrid v-model:sort="sort" :items="displayProducts" @exchange="onExchange" />
+        </div>
       </div>
     </div>
   </div>
 </template>
 
-<style scoped>
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 0 12px;
-  flex-wrap: wrap;
-}
-.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.actions { display: flex; gap: 10px; flex-shrink: 0; }
+<style scoped lang="scss">
+.body { padding: 8px 0 40px; }
+.tip { color: #94a3b8; font-size: 13px; margin-bottom: 8px; }
 .layout {
+  margin-top: 24px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 20px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 18px;
   align-items: start;
-  padding-bottom: 40px;
 }
-.sec-hd {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 14px;
+.illu { width: 180px; height: 140px; position: relative; }
+.gift .box {
+  position: absolute; left: 48px; bottom: 24px; width: 90px; height: 70px;
+  border-radius: 12px; background: linear-gradient(145deg, #60a5fa, #1677ff);
+  &::before {
+    content: ''; position: absolute; left: 10px; right: 10px; top: -18px; height: 24px;
+    border-radius: 10px 10px 4px 4px; background: #93c5fd;
+  }
 }
-.sec-hd b { font-size: 18px; font-weight: 700; }
-.hint { font-size: 13px; color: var(--text-muted); }
-.grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+.coin {
+  position: absolute; width: 28px; height: 28px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #fde68a, #f59e0b);
+  &.c1 { right: 36px; top: 28px; }
+  &.c2 { right: 18px; top: 56px; width: 20px; height: 20px; }
 }
-.grid .empty {
-  grid-column: 1 / -1;
-  padding: 48px 0;
-  text-align: center;
-  color: var(--text-muted);
-}
-.side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 80px; }
-.pane { padding: 18px 18px 14px; }
-.pane > b { display: block; margin-bottom: 10px; font-size: 15px; font-weight: 650; }
-.points .label { font-size: 13px; color: var(--text-muted); }
-.big {
-  margin-top: 4px;
-  font-size: 36px;
-  font-weight: 700;
-  color: var(--orange);
-  line-height: 1.15;
-}
-.lv { margin: 6px 0 10px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-.bar {
-  height: 6px;
-  background: #F2F3F5;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.bar i { display: block; height: 100%; background: var(--primary); }
-.points p { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
-.check {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  color: #16A34A;
-  font-size: 13px;
-}
-.check.muted { color: var(--text-muted); }
-.task {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-}
-.task:last-child { border-bottom: 0; }
-.task em {
-  margin-left: 8px;
-  color: var(--orange);
-  font-style: normal;
-  font-weight: 600;
-}
-.task button { height: 28px; padding: 0 10px; flex-shrink: 0; }
-@media (max-width: 1100px) {
-  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .layout { grid-template-columns: 1fr; }
-  .side { position: static; }
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

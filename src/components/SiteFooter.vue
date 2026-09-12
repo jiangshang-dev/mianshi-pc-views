@@ -4,11 +4,11 @@ import { GithubOutlined, MobileOutlined } from '@ant-design/icons-vue'
 const year = new Date().getFullYear()
 
 const productLinks = [
-  { to: '/question-bank', label: '题库' },
+  { to: '/question', label: '题库' },
   { to: '/ai-interview', label: 'AI 面试' },
-  { to: '/columns', label: '专栏' },
-  { to: '/square', label: '广场' },
-  { to: '/points-mall', label: '积分商城' },
+  { to: '/column', label: '专栏' },
+  { to: '/forum', label: '广场' },
+  { to: '/mall', label: '积分商城' },
 ]
 
 const aboutLinks = [

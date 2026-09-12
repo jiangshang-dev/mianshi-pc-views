@@ -1,256 +1,181 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { EditOutlined } from '@ant-design/icons-vue'
-import PostCard from '@/components/ui/PostCard.vue'
-import TagPill from '@/components/ui/TagPill.vue'
-import { forumApi } from '@/api'
 import { useUserStore } from '@/stores/user'
-import { countText, fileUrl, fromNow } from '@/utils/format'
-import type { ForumCategory, ForumPost } from '@/types/models'
+import PageHero from '@/components/common/PageHero.vue'
+import SearchBar from '@/components/common/SearchBar.vue'
+import ForumCategory from '@/components/forum/ForumCategory.vue'
+import PostList from '@/components/forum/PostList.vue'
+import HotRanking from '@/components/forum/HotRanking.vue'
+import RecommendUsers from '@/components/forum/RecommendUsers.vue'
+import { forumApi } from '@/api'
+import type { ForumCategory as ApiCat, ForumPost } from '@/types/models'
+import type { ForumBoardItem, ForumHotItem, ForumPostItem, ForumUserItem } from '@/types/forum'
 
 const router = useRouter()
 const userStore = useUserStore()
-const cats = ref<ForumCategory[]>([])
-const list = ref<ForumPost[]>([])
-const loading = ref(false)
-const composing = ref(false)
+const keyword = ref('')
+const boardId = ref('all')
 const tab = ref('recommend')
-const form = reactive({ categoryId: '', title: '', content: '' })
+const boards = ref<ForumBoardItem[]>([{ id: 'all', name: '全部板块', icon: '🏠' }])
+const posts = ref<ForumPostItem[]>([])
+const hotList = ref<ForumHotItem[]>([])
+const users = ref<ForumUserItem[]>([])
+const loading = ref(false)
 
-const tabs = [
-  { key: 'recommend', label: '推荐' },
-  { key: 'qa', label: '问答' },
-  { key: 'interview', label: '面试' },
-  { key: 'job', label: '求职' },
-  { key: 'checkin', label: '打卡' },
-  { key: 'latest', label: '最新' },
-  { key: 'hot', label: '热门' },
-]
-const demoTopics = ['SpringBoot', 'Java', '面试经验', '算法', 'Redis', '前端', 'AI Agent', '简历优化', '秋招', '系统设计']
-const demoCheckin = [
-  { name: '阿泽', days: 128 },
-  { name: '林晓', days: 96 },
-  { name: '小满', days: 72 },
-]
-const demoAuthors = [
-  { name: '后端老K', bio: '分享后端面试' },
-  { name: '前端小满', bio: 'Vue / 工程化' },
-]
-const demoJobs = ['内推互助', '简历修改', 'Offer 选择']
-
-function findCat(label: string) {
-  return cats.value.find((c) => c.name?.includes(label))
+function toPost(p: ForumPost): ForumPostItem {
+  return {
+    id: p.id,
+    title: p.title || '未命名帖子',
+    summary: p.summary || (p.content || '').slice(0, 120),
+    author: p.nickname || '匿名用户',
+    avatar: p.avatar || '',
+    publishedAt: p.createTime || '',
+    tags: [p.categoryName || '讨论'].filter(Boolean) as string[],
+    views: p.viewCount || 0,
+    comments: p.replyCount || 0,
+    likes: p.likeCount || 0,
+    boardId: p.categoryId || 'all',
+    hot: !!p.featured || (p.likeCount || 0) > 20,
+  }
 }
 
-async function load(nextTab = tab.value) {
-  tab.value = nextTab
+async function loadBoards() {
+  const rows = await forumApi.categories().catch(() => [] as ApiCat[])
+  boards.value = [
+    { id: 'all', name: '全部板块', icon: '🏠' },
+    ...rows.map((c) => ({ id: c.id, name: c.name, icon: c.icon || '💬' })),
+  ]
+}
+
+async function loadPosts() {
   loading.value = true
   try {
-    const mapped = tabs.find((t) => t.key === nextTab)
-    const byName = mapped && !['recommend', 'latest', 'hot'].includes(nextTab) ? findCat(mapped.label) : undefined
+    const sort = tab.value === 'latest' ? 'new' : 'hot'
     const page = await forumApi.posts({
-      categoryId: byName?.id,
+      categoryId: boardId.value === 'all' ? undefined : boardId.value,
       pageNo: 1,
       pageSize: 20,
-      sort: nextTab === 'hot' || nextTab === 'recommend' ? 'hot' : undefined,
+      sort,
+      keyword: keyword.value.trim() || undefined,
     })
-    list.value = page.records || []
+    posts.value = (page.records || []).map(toPost)
+    hotList.value = posts.value.slice(0, 5).map((p, i) => ({
+      id: p.id,
+      rank: i + 1,
+      title: p.title,
+    }))
+    const map = new Map<string, ForumUserItem>()
+    for (const p of page.records || []) {
+      const key = String(p.userId || p.nickname || p.id)
+      if (!map.has(key)) {
+        map.set(key, {
+          id: key,
+          nickname: p.nickname || '开发者',
+          avatar: p.avatar || '',
+          tag: p.categoryName || '社区用户',
+          followed: false,
+        })
+      }
+    }
+    users.value = Array.from(map.values()).slice(0, 5)
   } catch {
-    list.value = []
+    posts.value = []
+    hotList.value = []
+    users.value = []
   } finally {
     loading.value = false
   }
 }
 
-function openCompose() {
+function onSearch(q: string) {
+  keyword.value = q
+  void loadPosts()
+}
+
+function goPublish() {
   if (!userStore.loggedIn) {
-    router.push({ path: '/login', query: { redirect: '/square' } })
+    router.push({ path: '/login', query: { redirect: '/forum' } })
     return
   }
-  form.categoryId = cats.value[0]?.id || ''
-  composing.value = true
+  message.info('请在广场中选择板块后发布，或前往 App 发布')
 }
 
-async function publish() {
-  if (!form.categoryId || !form.title.trim() || !form.content.trim()) return message.warning('请填写完整')
-  try {
-    const post = await forumApi.create({ ...form })
-    composing.value = false
-    form.title = ''
-    form.content = ''
-    message.success('发布成功')
-    router.push(`/square/${post.id}`)
-  } catch (e) {
-    message.error((e as Error).message)
-  }
+function onFollow(id: string) {
+  const u = users.value.find((x) => x.id === id)
+  if (u) u.followed = !u.followed
 }
 
-async function toggle(kind: 'like' | 'favorite', item: ForumPost) {
-  if (!userStore.loggedIn) return router.push('/login')
-  try {
-    const r = kind === 'like' ? await forumApi.like('post', item.id) : await forumApi.favorite(item.id)
-    if (kind === 'like') {
-      item.liked = r.on
-      item.likeCount = r.count
-    } else {
-      item.favored = r.on
-      item.favoriteCount = r.count
-    }
-  } catch (err) {
-    message.error((err as Error).message)
-  }
-}
-
-async function share(item: ForumPost) {
-  const url = `${location.origin}/square/${item.id}`
-  try {
-    await navigator.clipboard.writeText(url)
-    message.success('链接已复制')
-  } catch {
-    message.info(url)
-  }
-}
-
+watch([boardId, tab], () => void loadPosts())
 onMounted(async () => {
-  cats.value = await forumApi.categories().catch(() => [])
-  await load('recommend')
+  await loadBoards()
+  await loadPosts()
 })
 </script>
 
 <template>
-  <div>
-    <div class="page-wrap">
-      <div class="toolbar">
-        <div class="tabs">
-          <TagPill v-for="item in tabs" :key="item.key" :active="tab === item.key" @click="load(item.key)">{{ item.label }}</TagPill>
+  <div class="forum-page">
+    <PageHero title="广场论坛" subtitle="技术交流 · 经验分享 · 共同成长">
+      <template #search>
+        <div class="search-row">
+          <SearchBar
+            v-model="keyword"
+            placeholder="搜索帖子、话题或用户..."
+            width="620px"
+            @search="onSearch"
+          />
+          <button type="button" class="publish" @click="goPublish">发布帖子</button>
         </div>
-        <button class="btn-primary pub" type="button" @click="openCompose">
-          <EditOutlined /> 发布内容
-        </button>
-      </div>
+      </template>
+      <template #illustration>
+        <div class="illu chat">
+          <span class="bubble b1" /><span class="bubble b2" /><span class="bubble b3" />
+        </div>
+      </template>
+    </PageHero>
 
-      <div class="notice">
-        <span>社区公告：发帖打卡可获得积分，优质内容将进入推荐。</span>
-        <a @click="load('checkin')">查看详情</a>
-      </div>
-
+    <div class="page-wrap body">
+      <p v-if="loading" class="tip">加载中...</p>
       <div class="layout">
-        <div class="feed">
-          <a-spin :spinning="loading">
-            <PostCard
-              v-for="item in list"
-              :key="item.id"
-              :avatar="fileUrl(item.avatar)"
-              :name="item.nickname || '码上用户'"
-              :time="fromNow(item.createTime)"
-              :category="item.categoryName"
-              :title="item.title"
-              :summary="item.summary || item.content"
-              :cover="fileUrl(item.coverUrl || item.images?.[0])"
-              :like="countText(item.likeCount)"
-              :comment="countText(item.replyCount)"
-              :star="countText(item.favoriteCount)"
-              :featured="item.featured"
-              :member="item.member"
-              @click="router.push(`/square/${item.id}`)"
-              @like="toggle('like', item)"
-              @star="toggle('favorite', item)"
-              @share="share(item)"
-            />
-            <div v-if="!loading && !list.length" class="empty">暂无帖子，来发布第一条吧</div>
-          </a-spin>
+        <ForumCategory :items="boards" :active-id="boardId" @select="boardId = $event" />
+        <PostList v-model:tab="tab" :items="posts" />
+        <div class="right">
+          <HotRanking :items="hotList" />
+          <RecommendUsers :items="users" @follow="onFollow" />
         </div>
-        <aside>
-          <div class="ms-card pane">
-            <b>热门话题</b>
-            <div v-for="(name, idx) in demoTopics" :key="name" class="topic">
-              <i :class="{ top: idx < 3 }">{{ idx + 1 }}</i>
-              <span>{{ name }}</span>
-            </div>
-          </div>
-          <div class="ms-card pane">
-            <b>今日打卡榜</b>
-            <div v-for="item in demoCheckin" :key="item.name" class="rank">
-              <a-avatar :size="32">{{ item.name.slice(0, 1) }}</a-avatar>
-              <div><b>{{ item.name }}</b><p>连续打卡 {{ item.days }} 天</p></div>
-            </div>
-          </div>
-          <div class="ms-card pane">
-            <b>推荐作者</b>
-            <div v-for="item in demoAuthors" :key="item.name" class="author">
-              <a-avatar :size="36">{{ item.name.slice(0, 1) }}</a-avatar>
-              <div><b>{{ item.name }}</b><p>{{ item.bio }}</p></div>
-              <button class="btn-primary btn-sm" type="button">+ 关注</button>
-            </div>
-          </div>
-          <div class="ms-card pane">
-            <b>求职互助</b>
-            <div v-for="item in demoJobs" :key="item" class="job" @click="load('job')">{{ item }}</div>
-          </div>
-          <div class="ms-card pane">
-            <b>社区公告</b>
-            <p class="muted">发帖需审核，通过后对所有人可见。</p>
-          </div>
-        </aside>
       </div>
     </div>
-
-    <a-modal v-model:open="composing" title="发布内容" ok-text="发布" @ok="publish">
-      <a-form layout="vertical">
-        <a-form-item label="分类">
-          <a-select v-model:value="form.categoryId" :options="cats.map((c) => ({ label: c.name, value: c.id }))" />
-        </a-form-item>
-        <a-form-item label="标题"><a-input v-model:value="form.title" /></a-form-item>
-        <a-form-item label="内容"><a-textarea v-model:value="form.content" :rows="6" /></a-form-item>
-      </a-form>
-    </a-modal>
   </div>
 </template>
 
-<style scoped>
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin: 16px 0 12px;
+<style scoped lang="scss">
+.body { padding: 8px 0 40px; }
+.tip { color: #94a3b8; font-size: 13px; margin-bottom: 8px; }
+.search-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.publish {
+  width: 120px; height: 44px; border: 0; border-radius: 12px;
+  background: #1677ff; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
+  &:hover { background: #0f6bef; }
 }
-.tabs { display: flex; flex-wrap: wrap; gap: 10px; }
-.tabs :deep(.tag-pill) { height: 40px; padding: 0 18px; }
-.pub { height: 40px; padding: 0 18px; flex-shrink: 0; }
-.notice {
-  height: 40px;
-  background: var(--bg-yellow-light);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 16px;
-  margin-bottom: 16px;
-  color: var(--text-secondary);
-  font-size: 13px;
+.layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 280px;
+  gap: 18px;
+  align-items: start;
 }
-.notice a { color: var(--orange-soft); cursor: pointer; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
-.feed { display: flex; flex-direction: column; gap: 12px; min-height: 160px; }
-.pane { padding: 16px 20px; }
-.pane > b { display: block; margin-bottom: 12px; font-size: 16px; }
-.topic, .rank, .author, .job {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
+.illu { width: 180px; height: 140px; position: relative; }
+.chat .bubble {
+  position: absolute; border-radius: 16px; background: #bfdbfe;
+  &.b1 { width: 90px; height: 42px; left: 20px; top: 28px; }
+  &.b2 { width: 70px; height: 36px; right: 24px; top: 56px; background: #1677ff; }
+  &.b3 { width: 54px; height: 28px; left: 48px; bottom: 28px; background: #93c5fd; }
 }
-.topic i { width: 18px; font-style: normal; color: var(--text-weak); font-weight: 700; }
-.topic i.top { color: var(--orange); }
-.rank p, .author p, .muted { margin: 0; font-size: 12px; color: var(--text-muted); }
-.author button { margin-left: auto; height: 28px; }
-.job { cursor: pointer; }
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
+  .layout { grid-template-columns: 200px minmax(0, 1fr); }
+  .right { display: none; }
+}
+@media (max-width: 1000px) {
   .layout { grid-template-columns: 1fr; }
-  .toolbar { flex-direction: column; align-items: stretch; }
 }
 </style>
