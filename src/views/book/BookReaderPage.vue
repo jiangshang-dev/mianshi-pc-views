@@ -75,21 +75,25 @@ async function renderPdfPages(url: string) {
   if (destroyed) return []
   pageCount.value = pdf.numPages
   const images: string[] = []
-  const maxW = 1100
+  // 提高渲染分辨率，阅读时更清晰
+  const maxW = 1600
+  const dpr = Math.min(2.5, typeof window !== 'undefined' ? window.devicePixelRatio || 1.5 : 2)
 
   for (let i = 1; i <= pdf.numPages; i++) {
     if (destroyed) break
     const page = await pdf.getPage(i)
     const base = page.getViewport({ scale: 1 })
-    const scale = Math.min(2, maxW / base.width)
+    const scale = Math.min(2.75, (maxW * dpr) / base.width)
     const viewport = page.getViewport({ scale })
     const canvas = document.createElement('canvas')
     canvas.width = Math.floor(viewport.width)
     canvas.height = Math.floor(viewport.height)
     const ctx = canvas.getContext('2d')
     if (!ctx) continue
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
     await page.render({ canvas, canvasContext: ctx, viewport }).promise
-    images.push(canvas.toDataURL('image/jpeg', 0.86))
+    images.push(canvas.toDataURL('image/jpeg', 0.92))
     progress.value = Math.round((i / pdf.numPages) * 100)
     hint.value = `正在渲染页面 ${i}/${pdf.numPages}`
   }
@@ -111,18 +115,23 @@ function initFlip(startPage: number) {
   if (!bookHost.value || !pageImages.value.length) return
 
   const host = bookHost.value
-  const areaW = Math.min(1100, Math.max(640, host.clientWidth || 900))
-  const pageW = Math.floor(areaW / 2)
-  const pageH = Math.floor(pageW * 1.414)
+  const availW = Math.max(720, Math.min(window.innerWidth - 24, host.clientWidth || window.innerWidth - 24))
+  const availH = Math.max(520, window.innerHeight - 64 - 40)
+  let pageW = Math.floor(availW / 2)
+  let pageH = Math.floor(pageW * 1.414)
+  if (pageH > availH) {
+    pageH = Math.floor(availH)
+    pageW = Math.floor(pageH / 1.414)
+  }
 
   const flip = new PageFlip(host, {
     width: pageW,
     height: pageH,
     size: 'fixed' as SizeType,
-    minWidth: 320,
-    maxWidth: 700,
-    minHeight: 420,
-    maxHeight: 980,
+    minWidth: 360,
+    maxWidth: 820,
+    minHeight: 480,
+    maxHeight: Math.max(980, availH),
     drawShadow: true,
     flippingTime: 900,
     usePortrait: true,
@@ -337,7 +346,7 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: grid;
   place-items: center;
-  padding: 20px 16px 28px;
+  padding: 8px 12px 12px;
 }
 .loading,
 .empty {
@@ -372,28 +381,38 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .book-wrap {
-  width: min(1180px, 100%);
+  width: min(1560px, 100%);
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
 }
 .flip-book {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1560px;
   margin: 0 auto;
   box-shadow: 0 18px 50px rgba(15, 23, 42, 0.18);
   border-radius: 4px;
 }
 .tip {
-  margin: 14px 0 0;
+  margin: 10px 0 0;
   font-size: 12px;
   color: #94a3b8;
 }
 :deep(.stf__item) {
   background: #fff;
 }
+:deep(.stf__parent) {
+  margin: 0 auto;
+}
 :deep(.stf__block) {
   box-shadow: 0 10px 40px rgba(15, 23, 42, 0.16);
+}
+:deep(.stf__item img),
+:deep(.stf__item --img),
+:deep(.stf__item canvas) {
+  image-rendering: auto;
 }
 @media (max-width: 900px) {
   .bar {
