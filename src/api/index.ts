@@ -26,6 +26,7 @@ import type {
   TodayStudy,
   UserInfo,
 } from '@/types/models'
+import type { BookItem } from '@/types/home'
 
 export const authApi = {
   passwordLogin: (account: string, password: string) =>
@@ -117,6 +118,13 @@ export const mallApi = {
   order: (id: string) => get<MallOrder>(`/api/mall/orders/${id}`),
   cancel: (id: string) => post<MallOrder>(`/api/mall/orders/${id}/cancel`),
   confirm: (id: string) => post<MallOrder>(`/api/mall/orders/${id}/confirm`),
+}
+
+export const bookApi = {
+  home: () => get<{ recommend?: BookItem[]; featured?: BookItem[] }>('/api/book/home'),
+  list: (params?: { categoryId?: string; tab?: string; q?: string; filter?: string; pageNo?: number; pageSize?: number }) =>
+    get<PageResult<BookItem>>('/api/book/list', params),
+  detail: (id: string) => get<BookItem>(`/api/book/${id}`),
 }
 
 export const pointsApi = {

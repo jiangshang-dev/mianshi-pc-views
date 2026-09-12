@@ -30,6 +30,8 @@ const router = createRouter({
         { path: 'square/:id', name: 'square-detail', component: () => import('@/views/forum/ForumDetailPage.vue'), meta: { title: '帖子详情' } },
         { path: 'points-mall', name: 'mall', component: () => import('@/views/mall/MallPage.vue'), meta: { title: '积分商城' } },
         { path: 'mall', redirect: '/points-mall' },
+        { path: 'books', name: 'books', component: () => import('@/views/book/BooksPage.vue'), meta: { title: '技术图书' } },
+        { path: 'book/:id', name: 'book-detail', component: () => import('@/views/book/BooksPage.vue'), meta: { title: '图书详情' } },
         { path: 'mall/product/:id', name: 'mall-product', component: () => import('@/views/mall/MallProductPage.vue'), meta: { title: '商品详情' } },
         { path: 'mall/confirm/:id', name: 'mall-confirm', component: () => import('@/views/mall/MallConfirmPage.vue'), meta: { title: '确认兑换', auth: true } },
         { path: 'mall/orders', name: 'mall-orders', component: () => import('@/views/mall/MallOrdersPage.vue'), meta: { title: '我的订单', auth: true } },

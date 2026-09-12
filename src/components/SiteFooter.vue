@@ -24,7 +24,7 @@ const aboutLinks = [
     <div class="page-wrap body">
       <div class="brand-col">
         <div class="brand">
-          <span class="logo">&lt;/&gt;</span>
+          <span class="logo">J</span>
           <div>
             <div class="title"><span>码上</span><em>Offer</em></div>
             <p>让更好的你，拿到更好的 Offer</p>
@@ -90,18 +90,17 @@ const aboutLinks = [
   width: 42px;
   height: 42px;
   border-radius: 10px;
-  background: var(--primary);
+  background: linear-gradient(135deg, #1677ff, #7c5cff);
   color: #fff;
   display: grid;
   place-items: center;
-  font-size: 14px;
-  font-weight: 700;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 18px;
+  font-weight: 800;
   flex-shrink: 0;
 }
 .title { font-size: 18px; font-weight: 700; line-height: 1.2; }
 .title span { color: var(--text-main); }
-.title em { color: var(--orange-soft); font-style: normal; margin-left: 2px; }
+.title em { color: #1677ff; font-style: normal; margin-left: 2px; }
 .brand p {
   margin: 2px 0 0;
   font-size: 12px;
@@ -121,12 +120,12 @@ const aboutLinks = [
   height: 36px;
   padding: 0 14px;
   border-radius: 10px;
-  background: var(--bg-yellow-light);
-  color: var(--text-main);
+  background: #e8f1ff;
+  color: #1677ff;
   font-size: 13px;
   font-weight: 600;
 }
-.app-link:hover { background: #FFF1C8; }
+.app-link:hover { background: #dcecff; color: #0958d9; }
 .col {
   display: flex;
   flex-direction: column;
@@ -144,7 +143,7 @@ const aboutLinks = [
   color: var(--text-muted);
   width: fit-content;
 }
-.col a:hover { color: var(--orange-soft); }
+.col a:hover { color: #1677ff; }
 .bottom {
   display: flex;
   align-items: center;
@@ -167,8 +166,8 @@ const aboutLinks = [
   font-size: 16px;
 }
 .gh:hover {
-  background: var(--bg-yellow-light);
-  color: var(--text-main);
+  background: #e8f1ff;
+  color: #1677ff;
 }
 @media (max-width: 900px) {
   .body { grid-template-columns: 1fr 1fr; gap: 24px; padding-top: 28px; }
