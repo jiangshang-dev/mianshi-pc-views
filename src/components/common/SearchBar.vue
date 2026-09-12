@@ -45,6 +45,7 @@ function doSearch() {
 <style scoped lang="scss">
 .search-bar {
   width: 100%;
+  margin: 0 auto;
   height: 56px;
   display: flex;
   align-items: center;

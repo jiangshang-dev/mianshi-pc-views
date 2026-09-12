@@ -41,19 +41,23 @@ withDefaults(
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 32px;
-  padding: 36px 0 28px;
-  min-height: 180px;
+  justify-content: center;
+  padding: 40px 0 32px;
+  min-height: 200px;
 }
 .compact .hero-inner {
   padding: 28px 0 20px;
-  min-height: 150px;
+  min-height: 160px;
 }
 .copy {
-  flex: 1;
-  min-width: 0;
+  position: relative;
   z-index: 1;
+  width: 100%;
+  max-width: 760px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 h1 {
   margin: 0;
@@ -67,22 +71,32 @@ h1 {
   font-size: 15px;
   color: #64748b;
   max-width: 560px;
+  line-height: 1.7;
 }
 .search-wrap {
   margin-top: 22px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
 }
 .extra {
   margin-top: 16px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   flex-wrap: wrap;
 }
 .illustration {
-  width: 220px;
-  flex-shrink: 0;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 200px;
   display: flex;
   justify-content: flex-end;
+  pointer-events: none;
+  opacity: 0.95;
 }
 @media (max-width: 1000px) {
   .illustration {

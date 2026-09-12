@@ -152,7 +152,14 @@ onMounted(async () => {
 <style scoped lang="scss">
 .body { padding: 8px 0 40px; }
 .tip { color: #94a3b8; font-size: 13px; margin-bottom: 8px; }
-.search-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.search-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
 .publish {
   width: 120px; height: 44px; border: 0; border-radius: 12px;
   background: #1677ff; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;

@@ -42,7 +42,9 @@ import AuthBrandPanel from '@/components/auth/AuthBrandPanel.vue'
 <style scoped lang="scss">
 .auth-layout {
   min-height: 100vh;
-  background: linear-gradient(135deg, #f8fbff 0%, #edf6ff 50%, #f8fbff 100%);
+  background:
+    linear-gradient(135deg, rgba(248, 251, 255, 0.92) 0%, rgba(237, 246, 255, 0.88) 50%, rgba(248, 251, 255, 0.94) 100%),
+    url('/images/auth-hero.jpg') center / cover no-repeat;
 }
 .shell {
   max-width: 1440px;
