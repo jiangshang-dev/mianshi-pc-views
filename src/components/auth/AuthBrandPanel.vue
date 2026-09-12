@@ -21,7 +21,7 @@ const stats = [
     </p>
 
     <div class="hero-art">
-      <img src="/images/auth-hero.jpg" alt="码上Offer 学习场景" />
+      <img src="/images/auth-left.png" alt="码上Offer 学习插画" />
     </div>
 
     <div class="stats">
@@ -57,25 +57,21 @@ h1 {
   line-height: 1.8;
 }
 .hero-art {
-  margin: 22px 0 24px;
-  border-radius: 24px;
-  overflow: hidden;
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
-  background: #eaf5ff;
+  margin: 20px 0 24px;
+  display: flex;
+  justify-content: center;
   img {
     display: block;
-    width: 100%;
+    width: min(100%, 560px);
     height: auto;
-    max-height: 360px;
-    object-fit: cover;
-    object-position: left center;
+    object-fit: contain;
   }
 }
 .stats {
   width: min(600px, 100%);
   height: 95px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.82);
   box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -111,7 +107,7 @@ h1 {
     font-size: 36px;
   }
   .hero-art img {
-    max-height: 280px;
+    width: min(100%, 440px);
   }
 }
 </style>

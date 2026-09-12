@@ -5,34 +5,37 @@ import AuthBrandPanel from '@/components/auth/AuthBrandPanel.vue'
 
 <template>
   <div class="auth-layout">
-    <AuthHeader />
-    <div class="shell">
-      <div class="grid">
-        <AuthBrandPanel class="left" />
-        <div class="right">
-          <slot />
-          <section class="why">
-            <h3>为什么选择 码上Offer？</h3>
-            <div class="items">
-              <div>
-                <b>海量题库</b>
-                <em>覆盖大厂高频面试题</em>
+    <div class="bg" aria-hidden="true" />
+    <div class="content">
+      <AuthHeader />
+      <div class="shell">
+        <div class="grid">
+          <AuthBrandPanel class="left" />
+          <div class="right">
+            <slot />
+            <section class="why">
+              <h3>为什么选择 码上Offer？</h3>
+              <div class="items">
+                <div>
+                  <b>海量题库</b>
+                  <em>覆盖大厂高频面试题</em>
+                </div>
+                <div>
+                  <b>优质内容</b>
+                  <em>技术图书与精选专栏</em>
+                </div>
+                <div>
+                  <b>活跃社区</b>
+                  <em>与开发者一起交流</em>
+                </div>
+                <div>
+                  <b>积分商城</b>
+                  <em>学习也能兑换好礼</em>
+                </div>
               </div>
-              <div>
-                <b>优质内容</b>
-                <em>技术图书与精选专栏</em>
-              </div>
-              <div>
-                <b>活跃社区</b>
-                <em>与开发者一起交流</em>
-              </div>
-              <div>
-                <b>积分商城</b>
-                <em>学习也能兑换好礼</em>
-              </div>
-            </div>
-          </section>
-          <p class="copy">© {{ new Date().getFullYear() }} 码上Offer. 让技术学习更简单，让面试更有底气！</p>
+            </section>
+            <p class="copy">© {{ new Date().getFullYear() }} 码上Offer. 让技术学习更简单，让面试更有底气！</p>
+          </div>
         </div>
       </div>
     </div>
@@ -41,10 +44,20 @@ import AuthBrandPanel from '@/components/auth/AuthBrandPanel.vue'
 
 <style scoped lang="scss">
 .auth-layout {
+  position: relative;
   min-height: 100vh;
-  background:
-    linear-gradient(135deg, rgba(248, 251, 255, 0.92) 0%, rgba(237, 246, 255, 0.88) 50%, rgba(248, 251, 255, 0.94) 100%),
-    url('/images/auth-hero.jpg') center / cover no-repeat;
+  overflow: hidden;
+}
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: url('/images/auth-bg.jpg') center / cover no-repeat;
+}
+.content {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
 }
 .shell {
   max-width: 1440px;
@@ -70,8 +83,9 @@ import AuthBrandPanel from '@/components/auth/AuthBrandPanel.vue'
   margin-top: 24px;
   padding: 20px 22px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.88);
   box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
+  backdrop-filter: blur(10px);
   h3 {
     margin: 0 0 14px;
     font-size: 15px;
@@ -98,7 +112,7 @@ import AuthBrandPanel from '@/components/auth/AuthBrandPanel.vue'
 .copy {
   margin: 18px 0 0;
   font-size: 12px;
-  color: #94a3b8;
+  color: #64748b;
   text-align: center;
 }
 @media (max-width: 1200px) {
