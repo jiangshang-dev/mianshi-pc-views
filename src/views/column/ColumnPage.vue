@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import PageHero from '@/components/common/PageHero.vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import ColumnCategory from '@/components/column/ColumnCategory.vue'
@@ -10,7 +11,9 @@ import type { BlogArticle, BlogCategory } from '@/types/models'
 import type { ColumnItem } from '@/types/column'
 import { fileUrl } from '@/utils/format'
 import { message } from 'ant-design-vue'
+import { getToken } from '@/utils/auth'
 
+const router = useRouter()
 const keyword = ref('')
 const activeCat = ref('recommend')
 const sort = ref('综合')
@@ -79,6 +82,14 @@ function onSearch(q: string) {
   void load()
 }
 
+function goPublish() {
+  if (!getToken()) {
+    router.push({ path: '/login', query: { redirect: '/blog/compose' } })
+    return
+  }
+  router.push('/blog/compose')
+}
+
 async function onSubscribe(id: string) {
   try {
     await blogApi.favorite(id)
@@ -103,7 +114,15 @@ onMounted(async () => {
   <div class="column-page">
     <PageHero title="精选专栏" subtitle="优质技术文章，深度内容，助你构建系统化知识体系">
       <template #search>
-        <SearchBar v-model="keyword" placeholder="搜索专栏、作者或关键词..." @search="onSearch" />
+        <div class="search-row">
+          <SearchBar
+            v-model="keyword"
+            placeholder="搜索专栏、作者或关键词..."
+            width="620px"
+            @search="onSearch"
+          />
+          <button type="button" class="publish" @click="goPublish">发布专栏</button>
+        </div>
       </template>
       <template #illustration>
         <div class="illu note"><div class="pad"><span /><span /><span /></div><div class="pen" /></div>
@@ -127,6 +146,30 @@ onMounted(async () => {
 .body { padding: 8px 0 40px; }
 .block { margin-top: 28px; }
 .tip { color: #94a3b8; font-size: 13px; }
+.search-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.publish {
+  height: 56px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 16px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 28px rgba(22, 119, 255, 0.28);
+  white-space: nowrap;
+  &:hover {
+    background: #0f6bef;
+  }
+}
 .illu { width: 180px; height: 140px; position: relative; }
 .note .pad {
   position: absolute; right: 40px; top: 18px; width: 110px; height: 100px;

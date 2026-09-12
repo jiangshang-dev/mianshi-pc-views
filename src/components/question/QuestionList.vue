@@ -59,7 +59,15 @@ const pageCount = () => Math.max(1, Math.ceil(props.total / props.pageSize))
     </div>
 
     <div class="list">
-      <article v-for="item in items" :key="item.id" class="card">
+      <article
+        v-for="item in items"
+        :key="item.id"
+        class="card"
+        role="link"
+        tabindex="0"
+        @click="router.push(`/bank/${item.id}`)"
+        @keyup.enter="router.push(`/bank/${item.id}`)"
+      >
         <div class="main">
           <span class="diff" :class="difficultyMap[item.difficulty].cls">
             {{ difficultyMap[item.difficulty].text }}
@@ -74,9 +82,6 @@ const pageCount = () => Math.max(1, Math.ceil(props.total / props.pageSize))
             <span>热度 {{ item.hot }}</span>
           </div>
         </div>
-        <button type="button" class="detail" @click="router.push(`/bank/${item.id}`)">
-          查看详情
-        </button>
       </article>
       <div v-if="!items.length" class="empty">暂无匹配题目</div>
     </div>
@@ -125,10 +130,15 @@ const pageCount = () => Math.max(1, Math.ceil(props.total / props.pageSize))
   border: 1px solid #e8eef5;
   border-radius: 16px;
   box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   &:hover {
     transform: translateY(-3px);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    border-color: #bfdbfe;
+    h3 {
+      color: #1677ff;
+    }
   }
 }
 .main {
@@ -162,6 +172,7 @@ h3 {
   font-weight: 650;
   color: #0f172a;
   line-height: 1.4;
+  transition: color 0.2s ease;
 }
 .tags {
   display: flex;
@@ -181,21 +192,6 @@ h3 {
   gap: 16px;
   font-size: 12px;
   color: #94a3b8;
-}
-.detail {
-  flex-shrink: 0;
-  height: 36px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 10px;
-  background: #1677ff;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  &:hover {
-    background: #0f6bef;
-  }
 }
 .empty {
   padding: 48px;
