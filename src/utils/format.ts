@@ -11,7 +11,26 @@ export function fileUrl(path?: string | null) {
   const base = import.meta.env.DEV ? '' : (import.meta.env.VITE_APP_API_BASE_URL || '')
   const normalized = path.replace(/\\/g, '/').replace(/^\/+/, '')
   if (normalized.startsWith('user/common/static/')) return `${base}/${normalized}`
+  if (normalized.startsWith('sys/common/static/')) return `${base}/${normalized}`
   return `${base}/user/common/static/${normalized}`
+}
+
+/** 与鸿蒙 App BookMedia.resolve 对齐，优先走 /sys/common/static */
+export function bookFileUrl(path?: string | null) {
+  if (!path) return ''
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('blob:')) return path
+  const base = import.meta.env.DEV ? '' : (import.meta.env.VITE_APP_API_BASE_URL || '')
+  let value = path.replace(/\\/g, '/')
+  if (value.startsWith('/')) {
+    if (value.startsWith('/sys/') || value.startsWith('/user/') || value.startsWith('/jeecg-boot/') || value.startsWith('/jeecgboot/')) {
+      return `${base}${value}`
+    }
+    value = value.slice(1)
+  }
+  if (value.startsWith('sys/common/static/') || value.startsWith('user/common/static/')) {
+    return `${base}/${value}`
+  }
+  return `${base}/sys/common/static/${value}`
 }
 
 export function fromNow(value?: string) {

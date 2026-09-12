@@ -99,14 +99,14 @@ const gridItems = computed(() => list.value)
 
     <div class="page-wrap body">
       <BookCategory :items="categories" :active-id="activeCat" @select="activeCat = $event" />
+<!--      <div class="block">-->
+<!--        <RecommendBooks title="推荐图书" :items="recommend" more-to="/book" />-->
+<!--      </div>-->
+<!--      <div class="block">-->
+<!--        <RecommendBooks title="最新上架" :items="latest" more-to="/book" />-->
+<!--      </div>-->
       <div class="block">
-        <RecommendBooks title="推荐图书" :items="recommend" more-to="/book" />
-      </div>
-      <div class="block">
-        <RecommendBooks title="最新上架" :items="latest" more-to="/book" />
-      </div>
-      <div class="block">
-        <h2 class="list-title">图书列表</h2>
+<!--        <h2 class="list-title">图书列表</h2>-->
         <p v-if="loading" class="tip">加载中...</p>
         <BookGrid v-model:sort="sort" :items="gridItems" />
       </div>

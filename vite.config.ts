@@ -39,6 +39,9 @@ export default defineConfig(({ mode }) => {
         '/user/common': { target, changeOrigin: true },
         '/user/feedback': { target, changeOrigin: true },
         '/user/public': { target, changeOrigin: true },
+        '/sys': { target, changeOrigin: true },
+        '/jeecg-boot': { target, changeOrigin: true },
+        '/jeecgboot': { target, changeOrigin: true },
       },
     },
   }

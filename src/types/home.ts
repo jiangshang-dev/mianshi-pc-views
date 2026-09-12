@@ -51,4 +51,8 @@ export interface BookItem {
   viewCount?: number
   recommend?: boolean
   featured?: boolean
+  fileUrl?: string
+  pageCount?: number
+  lastPage?: number
+  percent?: number
 }

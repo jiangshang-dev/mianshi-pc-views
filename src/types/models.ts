@@ -3,6 +3,8 @@ export interface JeecgResult<T = unknown> {
   message?: string
   code?: number
   result?: T
+  /** 部分接口（如题库收藏）兼容 data 字段 */
+  data?: T
 }
 
 export interface PageResult<T> {
@@ -309,6 +311,28 @@ export interface CheckinResult {
   already?: boolean
 }
 
+export interface MemberQuota {
+  scene?: string
+  periodKey?: string
+  used?: number
+  limit?: number
+  remain?: number
+  unlimited?: boolean
+  member?: boolean
+}
+
+export interface MemberPlan {
+  id: string
+  code?: string
+  name?: string
+  subtitle?: string
+  durationDays?: number
+  priceFen?: number
+  originalPriceFen?: number
+  iapProductId?: string
+  iapType?: string
+}
+
 export interface MemberMe {
   memberEnabled?: boolean
   member?: boolean
@@ -316,6 +340,28 @@ export interface MemberMe {
   planCode?: string
   planName?: string
   expireTime?: number
+  questionAi?: MemberQuota | null
+  interviewAi?: MemberQuota | null
+  plans?: MemberPlan[]
+}
+
+export interface PcMemberOrder {
+  orderId: string
+  orderNo?: string
+  planId?: string
+  planCode?: string
+  planName?: string
+  amountFen?: number
+  channel?: 'alipay' | 'apple_pay' | string
+  status?: string
+  payUrl?: string
+}
+
+export interface FavoriteQuestion {
+  id: string
+  questionId: string
+  questionTitle?: string
+  createTime?: string
 }
 
 export interface InterviewOptionItem {

@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { SearchOutlined } from '@ant-design/icons-vue'
 import { homeHotKeywords } from '@/constants/home'
 
-const router = useRouter()
 const keyword = ref('')
 
 function handleSearch(q?: string) {
   const value = (q ?? keyword.value).trim()
   if (!value) return
   keyword.value = value
-  router.push({ path: '/search', query: { q: value } })
+  const url = `${window.location.origin}/search?q=${encodeURIComponent(value)}`
+  window.open(url, '_blank', 'noopener,noreferrer')
 }
 </script>
 

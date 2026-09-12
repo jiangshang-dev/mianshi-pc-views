@@ -12,11 +12,11 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
-const sorts = [
-  { key: 'recommend', label: '推荐' },
-  { key: 'latest', label: '最新' },
-  { key: 'hot', label: '最热' },
-]
+// const sorts = [
+//   { key: 'recommend', label: '推荐' },
+//   { key: 'latest', label: '最新' },
+//   { key: 'hot', label: '最热' },
+// ]
 
 function formatReaders(n: number) {
   if (n >= 10000) return `${(n / 10000).toFixed(1).replace(/\.0$/, '')}w人在读`
@@ -27,15 +27,15 @@ function formatReaders(n: number) {
 <template>
   <section class="grid-wrap">
     <div class="tabs">
-      <button
-        v-for="s in sorts"
-        :key="s.key"
-        type="button"
-        :class="{ on: sort === s.key }"
-        @click="emit('update:sort', s.key)"
-      >
-        {{ s.label }}
-      </button>
+<!--      <button-->
+<!--        v-for="s in sorts"-->
+<!--        :key="s.key"-->
+<!--        type="button"-->
+<!--        :class="{ on: sort === s.key }"-->
+<!--        @click="emit('update:sort', s.key)"-->
+<!--      >-->
+<!--        {{ s.label }}-->
+<!--      </button>-->
     </div>
     <div class="grid">
       <article

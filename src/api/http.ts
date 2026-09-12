@@ -46,17 +46,17 @@ http.interceptors.response.use(
 
 export async function get<T>(url: string, params?: Record<string, unknown>) {
   const resp = await http.get<JeecgResult<T>>(url, { params })
-  return (resp.data.result ?? resp.data) as T
+  return (resp.data.result ?? resp.data.data ?? resp.data) as T
 }
 
 export async function post<T>(url: string, body?: unknown, config?: AxiosRequestConfig) {
   const resp = await http.post<JeecgResult<T>>(url, body ?? {}, config)
-  return (resp.data.result ?? resp.data) as T
+  return (resp.data.result ?? resp.data.data ?? resp.data) as T
 }
 
 export async function put<T>(url: string, body?: unknown) {
   const resp = await http.put<JeecgResult<T>>(url, body ?? {})
-  return (resp.data.result ?? resp.data) as T
+  return (resp.data.result ?? resp.data.data ?? resp.data) as T
 }
 
 export async function unwrapMessage(url: string, body?: unknown) {

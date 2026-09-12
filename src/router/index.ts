@@ -46,9 +46,11 @@ const router = createRouter({
 
         { path: 'book', name: 'book-home', component: () => import('@/views/book/BookPage.vue'), meta: { title: '技术图书', motto: '「好书」，让境界更近一步！' } },
         { path: 'books', redirect: '/book' },
-        { path: 'book/:id', name: 'book-detail', component: () => import('@/views/book/BooksPage.vue'), meta: { title: '图书详情' } },
+        { path: 'book/:id', name: 'book-reader', component: () => import('@/views/book/BookReaderPage.vue'), meta: { title: '阅读', motto: '「好书」，让境界更近一步！' } },
 
         { path: 'profile', name: 'profile', component: () => import('@/views/user/UserCenterPage.vue'), meta: { title: '个人中心', auth: true } },
+        { path: 'favorites', name: 'favorites', component: () => import('@/views/user/FavoritesPage.vue'), meta: { title: '我的收藏', auth: true } },
+        { path: 'member', name: 'member', component: () => import('@/views/member/MemberPage.vue'), meta: { title: '会员中心', auth: true } },
         { path: 'search', name: 'search', component: () => import('@/views/search/SearchPage.vue'), meta: { title: '搜索' } },
         { path: 'download', name: 'download', component: () => import('@/views/download/DownloadPage.vue'), meta: { title: '下载 App' } },
         { path: 'about', name: 'about', component: () => import('@/views/site/AboutPage.vue'), meta: { title: '关于我们' } },

@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { DownOutlined } from '@ant-design/icons-vue'
+import { useRoute, useRouter } from 'vue-router'
+import { CrownFilled, DownOutlined } from '@ant-design/icons-vue'
 import type { MenuProps } from 'ant-design-vue'
 import { useUserStore } from '@/stores/user'
 import { fileUrl } from '@/utils/format'
 
+const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const displayName = computed(() => userStore.displayName)
+const onMember = computed(() => route.path.startsWith('/member'))
 
 const onUserMenu: MenuProps['onClick'] = ({ key }) => {
   if (key === 'logout') {
@@ -18,7 +20,7 @@ const onUserMenu: MenuProps['onClick'] = ({ key }) => {
   }
   const map: Record<string, string> = {
     profile: '/profile',
-    favorites: '/profile',
+    favorites: '/favorites',
     points: '/profile',
     orders: '/mall/orders',
   }
@@ -32,9 +34,14 @@ const onUserMenu: MenuProps['onClick'] = ({ key }) => {
     <div class="page-wrap top-inner">
       <span class="slogan">让技术学习更简单，让面试更有底气！</span>
       <div class="top-right">
-        <router-link class="text-link" to="/mall">成为会员</router-link>
-        <router-link class="text-link" to="/mall">积分商城</router-link>
+        <router-link class="text-link" to="/">首页</router-link>
         <router-link class="text-link" to="/contact">帮助中心</router-link>
+        <router-link class="text-link" to="/contact">联系我们</router-link>
+        <router-link class="text-link member-link" :class="{ active: onMember }" to="/member">
+          <CrownFilled class="crown" />
+          成为会员
+        </router-link>
+        <router-link class="text-link" to="/mall">积分商城</router-link>
 
         <template v-if="!userStore.loggedIn">
           <router-link class="btn-login" to="/login">登录</router-link>
@@ -94,9 +101,20 @@ const onUserMenu: MenuProps['onClick'] = ({ key }) => {
   color: #64748b;
   font-size: 13px;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   &:hover {
     color: #1677ff;
   }
+  &.active {
+    color: #f59e0b;
+    font-weight: 600;
+  }
+}
+.crown {
+  color: #f59e0b;
+  font-size: 13px;
 }
 .btn-login,
 .btn-register {
@@ -161,8 +179,8 @@ const onUserMenu: MenuProps['onClick'] = ({ key }) => {
     justify-content: flex-end;
   }
 }
-@media (max-width: 560px) {
-  .text-link {
+@media (max-width: 720px) {
+  .text-link:not(.member-link) {
     display: none;
   }
   .top-right {

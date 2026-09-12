@@ -5,7 +5,7 @@ const year = new Date().getFullYear()
 
 const productLinks = [
   { to: '/question', label: '题库' },
-  { to: '/ai-interview', label: 'AI 面试' },
+  // { to: '/ai-interview', label: 'AI 面试' },
   { to: '/column', label: '专栏' },
   { to: '/forum', label: '广场' },
   { to: '/mall', label: '积分商城' },

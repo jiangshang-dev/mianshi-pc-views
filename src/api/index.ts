@@ -19,6 +19,9 @@ import type {
   MallCategory,
   MallProduct,
   MemberMe,
+  MemberPlan,
+  PcMemberOrder,
+  FavoriteQuestion,
   PageResult,
   PointsMe,
   QuestionItem,
@@ -99,6 +102,7 @@ export const forumApi = {
   like: (targetType: string, targetId: string) =>
     post<{ on: boolean; count: number }>('/api/forum/like', undefined, { params: { targetType, targetId } }),
   favorite: (id: string) => post<{ on: boolean; count: number }>(`/api/forum/posts/${id}/favorite`),
+  favorites: () => get<ForumPost[]>('/api/forum/favorites'),
 }
 
 export const contentReportApi = {
@@ -133,6 +137,8 @@ export const bookApi = {
   list: (params?: { categoryId?: string; tab?: string; q?: string; filter?: string; pageNo?: number; pageSize?: number }) =>
     get<PageResult<BookItem>>('/api/book/list', params),
   detail: (id: string) => get<BookItem>(`/api/book/${id}`),
+  saveProgress: (id: string, pageIndex: number, pageCount: number) =>
+    post<BookItem>(`/api/book/${id}/progress`, { pageIndex, pageCount }),
 }
 
 export const pointsApi = {
@@ -142,6 +148,19 @@ export const pointsApi = {
 
 export const memberApi = {
   me: () => get<MemberMe>('/api/member/me'),
+  plans: () => get<MemberPlan[]>('/api/member/plans'),
+  createOrder: (planId: string, channel: 'alipay' | 'apple_pay') =>
+    post<PcMemberOrder>('/api/member/pc/order', { planId, channel }),
+  getOrder: (orderId: string) => get<PcMemberOrder>(`/api/member/pc/order/${orderId}`),
+  confirmOrder: (orderId: string, paymentProof?: string) =>
+    post<MemberMe>('/api/member/pc/order/confirm', { orderId, paymentProof }),
+}
+
+export const favoriteApi = {
+  questions: (userId: string | number) =>
+    get<FavoriteQuestion[]>('/api/favorites', { userId }),
+  toggleQuestion: (userId: string | number, questionId: string, questionTitle: string) =>
+    post<{ favorited?: boolean }>('/api/favorites/toggle', { userId, questionId, questionTitle }),
 }
 
 export const interviewApi = {

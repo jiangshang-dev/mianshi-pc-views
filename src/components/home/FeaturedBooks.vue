@@ -14,10 +14,6 @@ function openMore() {
 }
 
 function openBook(item: HomeBookItem) {
-  if (item.id.startsWith('mock-')) {
-    router.push({ path: '/search', query: { q: item.title } })
-    return
-  }
   router.push(`/book/${item.id}`)
 }
 </script>

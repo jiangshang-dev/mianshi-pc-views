@@ -15,7 +15,8 @@ const router = useRouter()
 
 function openTopic(item: HomeTopicItem) {
   if (item.id.startsWith('t') || item.id.startsWith('mock')) {
-    router.push({ path: '/search', query: { q: item.title } })
+    const url = `${window.location.origin}/search?q=${encodeURIComponent(item.title)}`
+    window.open(url, '_blank', 'noopener,noreferrer')
     return
   }
   router.push(`/square/${item.id}`)
