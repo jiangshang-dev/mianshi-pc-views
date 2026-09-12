@@ -147,7 +147,9 @@ export const pointsApi = {
 }
 
 export const memberApi = {
+  /** 当前会员状态与额度（与 App MemberRepository.me 一致） */
   me: () => get<MemberMe>('/api/member/me'),
+  /** 上架套餐列表（与 App MemberRepository.plans 一致：GET /api/member/plans） */
   plans: () => get<MemberPlan[]>('/api/member/plans'),
   createOrder: (planId: string, channel: 'alipay' | 'apple_pay') =>
     post<PcMemberOrder>('/api/member/pc/order', { planId, channel }),

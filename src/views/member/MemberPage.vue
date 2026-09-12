@@ -147,27 +147,45 @@ function formatDate(ts?: number) {
 }
 
 function fenYuan(fen?: number) {
-  return `¥${((fen || 0) / 100).toFixed(0)}`
+  return `¥${((Number(fen) || 0) / 100).toFixed(2)}`
 }
 
 function fenYuanFixed(fen?: number) {
-  return `¥${((fen || 0) / 100).toFixed(2)}`
+  return fenYuan(fen)
+}
+
+function normalizePlans(raw: MemberPlan[] | null | undefined): MemberPlan[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((p) => p && p.id)
+    .map((p) => ({
+      id: String(p.id),
+      code: p.code || '',
+      name: p.name || '会员套餐',
+      subtitle: p.subtitle || '',
+      durationDays: Number(p.durationDays) || 0,
+      priceFen: Number(p.priceFen) || 0,
+      originalPriceFen: Number(p.originalPriceFen) || 0,
+      iapProductId: p.iapProductId || '',
+      iapType: p.iapType || '',
+    }))
 }
 
 function isRecommended(plan: MemberPlan) {
-  return plan.code === 'member_quarter' || /quarter|季/i.test(`${plan.code}${plan.name}`)
+  // 与 App MemberPage.isHot 一致
+  return plan.code === 'member_year' || plan.code === 'member_quarter'
 }
 
 function planSubtitle(plan: MemberPlan) {
   if (plan.subtitle) return plan.subtitle
   if (isRecommended(plan)) return '性价比之选，学习更高效'
   if (/year|年/i.test(`${plan.code}${plan.name}`)) return '超值优惠，畅学一年'
-  if (/life|终身/i.test(`${plan.code}${plan.name}`)) return '一次开通，终身受益'
+  if (/life|终身|永久/i.test(`${plan.code}${plan.name}`)) return '一次开通，终身受益'
   return '灵活开通，随时升级'
 }
 
 function planUnit(plan: MemberPlan) {
-  if (!plan.durationDays || plan.durationDays <= 0 || /life|终身/i.test(`${plan.code}${plan.name}`)) return ''
+  if (!plan.durationDays || plan.durationDays <= 0 || /life|终身|永久/i.test(`${plan.code}${plan.name}`)) return ''
   if (plan.durationDays >= 360) return '/年'
   if (plan.durationDays >= 80) return '/季'
   return '/月'
@@ -177,29 +195,49 @@ function planSave(plan: MemberPlan) {
   return Math.max(0, (plan.originalPriceFen || 0) - (plan.priceFen || 0))
 }
 
-function canBuyPlan(plan: MemberPlan) {
+function canBuyPlan(_plan: MemberPlan) {
   if (isLifetime.value) return false
-  if (isMember.value && /life|终身/i.test(`${plan.code}${plan.name}`)) return true
   return true
 }
 
+/**
+ * 与 App MemberPage.bootstrap / MemberRepository 对齐：
+ * 1) 始终请求 GET /api/member/plans 拉上架套餐
+ * 2) 登录后再请求 GET /api/member/me；若 me.plans 非空则优先生效（同 App）
+ */
 async function load() {
   loading.value = true
   try {
+    const list = await memberApi.plans()
+    plans.value = normalizePlans(list)
+
     if (userStore.loggedIn) {
-      const snap = await memberApi.me()
-      me.value = snap
-      userStore.member = snap
-      plans.value = snap.plans?.length ? snap.plans : await memberApi.plans().catch(() => [])
+      try {
+        const snap = await memberApi.me()
+        me.value = snap
+        userStore.member = snap
+        if (snap?.plans?.length) {
+          plans.value = normalizePlans(snap.plans)
+        }
+      } catch {
+        me.value = null
+      }
     } else {
       me.value = null
-      plans.value = await memberApi.plans().catch(() => [])
     }
+
+    if (!plans.value.length) {
+      message.warning('暂无上架会员套餐')
+    }
+
     if (!selectedPlanId.value && plans.value.length) {
       selectedPlanId.value = plans.value.find((p) => isRecommended(p))?.id || plans.value[0].id
+    } else if (selectedPlanId.value && !plans.value.some((p) => p.id === selectedPlanId.value)) {
+      selectedPlanId.value = plans.value.find((p) => isRecommended(p))?.id || plans.value[0]?.id || ''
     }
   } catch (e) {
-    message.error((e as Error).message || '加载会员信息失败')
+    plans.value = []
+    message.error((e as Error).message || '加载会员套餐失败')
   } finally {
     loading.value = false
   }
@@ -287,7 +325,7 @@ onMounted(() => {
           </div>
         </div>
         <div class="hero-right">
-          <img src="/images/member-hero.jpg" alt="码上Offer 会员" />
+          <img src="/images/member-hero.png" alt="码上Offer 会员" />
         </div>
       </div>
     </section>

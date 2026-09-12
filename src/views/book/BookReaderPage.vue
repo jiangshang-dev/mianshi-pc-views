@@ -30,15 +30,28 @@ const pageCount = ref(0)
 const pageImages = ref<string[]>([])
 const bookHost = ref<HTMLElement | null>(null)
 const flipReady = ref(false)
+/** 默认单页：字更大更清晰；可切双页 */
+const singlePage = ref(true)
+/** 显示缩放 */
+const zoom = ref(1.2)
+const bookHostWidth = ref('100%')
+/** destroy() 会删掉宿主节点，用 key 强制重建 */
+const flipHostKey = ref(0)
 
 const pageFlip = shallowRef<InstanceType<typeof PageFlip> | null>(null)
 let saveTimer: number | undefined
 let destroyed = false
+let remounting = false
+/** 缓存 PDF 二进制，切换单双页/缩放时无需重新下载 */
+let pdfDataCache: Uint8Array | null = null
 
 const pageLabel = computed(() => {
   if (!pageCount.value) return ''
   return `${pageIndex.value + 1} / ${pageCount.value}`
 })
+
+const zoomLabel = computed(() => `${Math.round(zoom.value * 100)}%`)
+const hasPages = computed(() => pageImages.value.length > 0)
 
 function goBack() {
   if (window.history.length > 1) router.back()
@@ -66,79 +79,94 @@ async function fetchPdfData(url: string) {
   return new Uint8Array(await resp.arrayBuffer())
 }
 
-async function renderPdfPages(url: string) {
-  hint.value = '正在下载 PDF...'
-  const data = await fetchPdfData(url)
-  if (destroyed) return []
+async function renderPdfPages(data: Uint8Array) {
   const loadingTask = pdfjsLib.getDocument({ data })
   const pdf = await loadingTask.promise
   if (destroyed) return []
   pageCount.value = pdf.numPages
   const images: string[] = []
-  // 提高渲染分辨率，阅读时更清晰
-  const maxW = 1600
-  const dpr = Math.min(2.5, typeof window !== 'undefined' ? window.devicePixelRatio || 1.5 : 2)
+  // 按「单页大图」目标宽度渲染，保证缩放后仍清晰
+  const targetCssW = singlePage.value ? 1100 : 900
+  const pixelRatio = Math.max(2, Math.min(3, window.devicePixelRatio || 2))
 
   for (let i = 1; i <= pdf.numPages; i++) {
     if (destroyed) break
     const page = await pdf.getPage(i)
     const base = page.getViewport({ scale: 1 })
-    const scale = Math.min(2.75, (maxW * dpr) / base.width)
+    const scale = (targetCssW * pixelRatio) / base.width
     const viewport = page.getViewport({ scale })
     const canvas = document.createElement('canvas')
     canvas.width = Math.floor(viewport.width)
     canvas.height = Math.floor(viewport.height)
-    const ctx = canvas.getContext('2d')
+    const ctx = canvas.getContext('2d', { alpha: false })
     if (!ctx) continue
     ctx.imageSmoothingEnabled = true
     ctx.imageSmoothingQuality = 'high'
     await page.render({ canvas, canvasContext: ctx, viewport }).promise
-    images.push(canvas.toDataURL('image/jpeg', 0.92))
+    // PNG 文字更锐利；页数多时体积略大可接受
+    images.push(canvas.toDataURL('image/png'))
     progress.value = Math.round((i / pdf.numPages) * 100)
     hint.value = `正在渲染页面 ${i}/${pdf.numPages}`
   }
   return images
 }
 
-function destroyFlip() {
-  try {
-    pageFlip.value?.destroy()
-  } catch {
-    /* ignore */
-  }
+function teardownFlip() {
+  // 注意：page-flip.destroy() 会 block.remove()，与 Vue 抢 DOM 会把书弄丢。
+  // 卸载时只丢弃实例引用，宿主交给 Vue :key 重建/卸载。
   pageFlip.value = null
   flipReady.value = false
 }
 
-function initFlip(startPage: number) {
-  destroyFlip()
+function calcPageSize() {
+  const availW = Math.max(640, window.innerWidth - 16)
+  const availH = Math.max(480, window.innerHeight - 64 - 36)
+  const z = zoom.value
+
+  if (singlePage.value) {
+    let pageH = Math.floor(availH * 0.98 * z)
+    let pageW = Math.floor(pageH / 1.414)
+    const maxW = Math.floor(availW * 0.88)
+    if (pageW > maxW) {
+      pageW = maxW
+      pageH = Math.floor(pageW * 1.414)
+    }
+    return { pageW, pageH, hostW: pageW + 8 }
+  }
+
+  let pageW = Math.floor((availW * 0.98 * z) / 2)
+  let pageH = Math.floor(pageW * 1.414)
+  if (pageH > availH) {
+    pageH = Math.floor(availH * 0.98)
+    pageW = Math.floor(pageH / 1.414)
+  }
+  return { pageW, pageH, hostW: pageW * 2 + 8 }
+}
+
+function buildFlip(startPage: number) {
   if (!bookHost.value || !pageImages.value.length) return
 
   const host = bookHost.value
-  const availW = Math.max(720, Math.min(window.innerWidth - 24, host.clientWidth || window.innerWidth - 24))
-  const availH = Math.max(520, window.innerHeight - 64 - 40)
-  let pageW = Math.floor(availW / 2)
-  let pageH = Math.floor(pageW * 1.414)
-  if (pageH > availH) {
-    pageH = Math.floor(availH)
-    pageW = Math.floor(pageH / 1.414)
-  }
+  const { pageW, pageH, hostW } = calcPageSize()
+  bookHostWidth.value = `${hostW}px`
+  host.style.width = `${hostW}px`
+  host.innerHTML = ''
 
   const flip = new PageFlip(host, {
     width: pageW,
     height: pageH,
     size: 'fixed' as SizeType,
-    minWidth: 360,
-    maxWidth: 820,
-    minHeight: 480,
-    maxHeight: Math.max(980, availH),
+    minWidth: Math.max(280, Math.floor(pageW * 0.85)),
+    maxWidth: Math.max(pageW, 900),
+    minHeight: Math.max(360, Math.floor(pageH * 0.85)),
+    maxHeight: Math.max(pageH, 1200),
     drawShadow: true,
-    flippingTime: 900,
+    flippingTime: 800,
     usePortrait: true,
     startPage: Math.max(0, Math.min(startPage, pageImages.value.length - 1)),
-    autoSize: true,
-    maxShadowOpacity: 0.45,
-    showCover: true,
+    autoSize: false,
+    maxShadowOpacity: 0.4,
+    showCover: false,
     mobileScrollSupport: false,
     clickEventForward: true,
     useMouseEvents: true,
@@ -159,6 +187,58 @@ function initFlip(startPage: number) {
   pageFlip.value = flip
   pageIndex.value = flip.getCurrentPageIndex()
   flipReady.value = true
+  window.setTimeout(() => {
+    try {
+      pageFlip.value?.update()
+    } catch {
+      /* ignore */
+    }
+  }, 40)
+}
+
+/** 用 :key 重建宿主后再挂载，避免 destroy() 删掉 Vue 管理的节点 */
+async function remountFlip(startPage: number) {
+  if (remounting) return
+  remounting = true
+  const cur = Math.max(0, startPage)
+  try {
+    pageFlip.value = null
+    flipReady.value = false
+    flipHostKey.value += 1
+    await nextTick()
+    if (!bookHost.value) {
+      await new Promise<void>((r) => requestAnimationFrame(() => r()))
+      await nextTick()
+    }
+    buildFlip(cur)
+  } finally {
+    remounting = false
+  }
+}
+
+function initFlip(startPage: number) {
+  if (pageFlip.value) {
+    void remountFlip(startPage)
+    return
+  }
+  buildFlip(startPage)
+}
+
+function setSinglePage(on: boolean) {
+  if (singlePage.value === on || remounting) return
+  const cur = pageFlip.value?.getCurrentPageIndex() ?? pageIndex.value
+  singlePage.value = on
+  void remountFlip(cur)
+}
+
+function bumpZoom(delta: number) {
+  if (remounting) return
+  const next = Math.round((zoom.value + delta) * 10) / 10
+  const clamped = Math.min(1.6, Math.max(1, next))
+  if (clamped === zoom.value) return
+  const cur = pageFlip.value?.getCurrentPageIndex() ?? pageIndex.value
+  zoom.value = clamped
+  void remountFlip(cur)
 }
 
 function prevPage() {
@@ -180,8 +260,9 @@ async function openBook() {
   flipReady.value = false
   progress.value = 0
   hint.value = '正在获取图书信息...'
-  destroyFlip()
+  teardownFlip()
   pageImages.value = []
+  pdfDataCache = null
 
   try {
     const detail: BookItem = await bookApi.detail(bookId.value)
@@ -189,14 +270,18 @@ async function openBook() {
     const url = pdfReadableUrl(detail.fileUrl)
     if (!url) throw new Error('该书暂无可读文件')
 
-    hint.value = '正在加载 PDF...'
-    const images = await renderPdfPages(url)
+    hint.value = '正在下载 PDF...'
+    pdfDataCache = await fetchPdfData(url)
+    if (destroyed) return
+    hint.value = '正在渲染高清页面...'
+    const images = await renderPdfPages(pdfDataCache)
     if (!images.length) throw new Error('PDF 解析失败')
     pageImages.value = images
 
     const start = Math.max(0, Math.min(detail.lastPage ?? 0, images.length - 1))
+    flipHostKey.value += 1
     await nextTick()
-    initFlip(start)
+    buildFlip(start)
     persist(false)
   } catch (e) {
     hint.value = (e as Error).message || '打开失败'
@@ -214,18 +299,18 @@ onMounted(() => {
 
 let resizeTimer: number | undefined
 function onResize() {
-  if (!pageImages.value.length || loading.value) return
+  if (!pageImages.value.length || loading.value || remounting) return
   window.clearTimeout(resizeTimer)
   resizeTimer = window.setTimeout(() => {
     const cur = pageFlip.value?.getCurrentPageIndex() ?? pageIndex.value
-    initFlip(cur)
+    void remountFlip(cur)
   }, 250)
 }
 
 onBeforeUnmount(() => {
   destroyed = true
   persist(true)
-  destroyFlip()
+  teardownFlip()
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('resize', onResize)
   window.clearTimeout(saveTimer)
@@ -245,6 +330,15 @@ onBeforeUnmount(() => {
         <p v-if="pageLabel">{{ pageLabel }}</p>
       </div>
       <div class="ops">
+        <button type="button" class="icon-btn" :class="{ on: singlePage }" :disabled="!flipReady" @click="setSinglePage(true)">
+          单页
+        </button>
+        <button type="button" class="icon-btn" :class="{ on: !singlePage }" :disabled="!flipReady" @click="setSinglePage(false)">
+          双页
+        </button>
+        <button type="button" class="icon-btn" :disabled="!flipReady || zoom <= 1" @click="bumpZoom(-0.2)">A-</button>
+        <button type="button" class="icon-btn zoom-label" disabled>{{ zoomLabel }}</button>
+        <button type="button" class="icon-btn" :disabled="!flipReady || zoom >= 1.6" @click="bumpZoom(0.2)">A+</button>
         <button type="button" class="icon-btn" :disabled="!flipReady" @click="prevPage">
           <LeftOutlined />
           上一页
@@ -265,12 +359,17 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-show="!loading && flipReady" class="book-wrap">
-        <div ref="bookHost" class="flip-book" />
-        <p class="tip">拖拽书角 / 点击左右 / ← → 键翻页</p>
+      <div v-show="!loading && hasPages" class="book-wrap">
+        <div
+          :key="flipHostKey"
+          ref="bookHost"
+          class="flip-book"
+          :style="{ width: bookHostWidth }"
+        />
+        <p class="tip">默认单页放大阅读 · 可切换双页 · A+/A- 调节大小 · 拖拽书角 / ← → 翻页</p>
       </div>
 
-      <div v-if="!loading && !flipReady" class="empty">
+      <div v-if="!loading && !hasPages" class="empty">
         <p>{{ hint || '暂无法打开该图书' }}</p>
         <button type="button" @click="goBack">返回书库</button>
       </div>
@@ -318,11 +417,12 @@ onBeforeUnmount(() => {
 .ops {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 .icon-btn {
   height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid #dce6f2;
   border-radius: 10px;
   background: #fff;
@@ -336,9 +436,22 @@ onBeforeUnmount(() => {
     border-color: #1677ff;
     color: #1677ff;
   }
+  &.on {
+    border-color: #1677ff;
+    background: #eaf3ff;
+    color: #1677ff;
+    font-weight: 600;
+  }
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+  &.zoom-label {
+    min-width: 52px;
+    justify-content: center;
+    cursor: default;
+    opacity: 1 !important;
+    color: #64748b;
   }
 }
 .stage {
@@ -346,7 +459,7 @@ onBeforeUnmount(() => {
   min-height: 0;
   display: grid;
   place-items: center;
-  padding: 8px 12px 12px;
+  padding: 4px 8px 8px;
 }
 .loading,
 .empty {
@@ -381,7 +494,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .book-wrap {
-  width: min(1560px, 100%);
+  width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -389,14 +502,12 @@ onBeforeUnmount(() => {
   justify-content: center;
 }
 .flip-book {
-  width: 100%;
-  max-width: 1560px;
   margin: 0 auto;
   box-shadow: 0 18px 50px rgba(15, 23, 42, 0.18);
   border-radius: 4px;
 }
 .tip {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   font-size: 12px;
   color: #94a3b8;
 }
@@ -404,14 +515,12 @@ onBeforeUnmount(() => {
   background: #fff;
 }
 :deep(.stf__parent) {
-  margin: 0 auto;
+  margin: 0 auto !important;
 }
 :deep(.stf__block) {
   box-shadow: 0 10px 40px rgba(15, 23, 42, 0.16);
 }
-:deep(.stf__item img),
-:deep(.stf__item --img),
-:deep(.stf__item canvas) {
+:deep(.stf__item img) {
   image-rendering: auto;
 }
 @media (max-width: 900px) {
