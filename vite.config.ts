@@ -1,12 +1,66 @@
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type Connect } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
+
+/** 同源代理 OSS PDF，避免 pdf.js 跨域 Failed to fetch */
+function pdfProxyPlugin(): Plugin {
+  const handler: Connect.NextHandleFunction = async (req, res, next) => {
+    if (!req.url?.startsWith('/__pdf_proxy')) {
+      next()
+      return
+    }
+    try {
+      const incoming = new URL(req.url, 'http://localhost')
+      const target = incoming.searchParams.get('url') || ''
+      if (!/^https?:\/\//i.test(target)) {
+        res.statusCode = 400
+        res.end('invalid url')
+        return
+      }
+      const host = new URL(target).hostname
+      if (!host.includes('aliyuncs.com') && !host.includes('aliyun') && !host.startsWith('oss-')) {
+        res.statusCode = 403
+        res.end('host not allowed')
+        return
+      }
+      const range = req.headers.range
+      const upstream = await fetch(target, {
+        headers: range ? { Range: String(range) } : undefined,
+      })
+      res.statusCode = upstream.status
+      const ct = upstream.headers.get('content-type')
+      if (ct) res.setHeader('Content-Type', ct)
+      const len = upstream.headers.get('content-length')
+      if (len) res.setHeader('Content-Length', len)
+      const ar = upstream.headers.get('accept-ranges')
+      if (ar) res.setHeader('Accept-Ranges', ar)
+      const cr = upstream.headers.get('content-range')
+      if (cr) res.setHeader('Content-Range', cr)
+      res.setHeader('Cache-Control', 'public, max-age=3600')
+      const buf = Buffer.from(await upstream.arrayBuffer())
+      res.end(buf)
+    } catch (e) {
+      res.statusCode = 502
+      res.end(`pdf proxy failed: ${(e as Error).message || e}`)
+    }
+  }
+
+  return {
+    name: 'pdf-cors-proxy',
+    configureServer(server) {
+      server.middlewares.use(handler)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(handler)
+    },
+  }
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const target = env.VITE_APP_API_BASE_URL || 'http://localhost:8080'
   return {
-    plugins: [vue()],
+    plugins: [vue(), pdfProxyPlugin()],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

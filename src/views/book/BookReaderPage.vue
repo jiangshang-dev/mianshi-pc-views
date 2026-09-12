@@ -7,7 +7,7 @@ import { PageFlip } from 'page-flip'
 import type { SizeType } from 'page-flip'
 import * as pdfjsLib from 'pdfjs-dist'
 import { bookApi } from '@/api'
-import { bookFileUrl } from '@/utils/format'
+import { pdfReadableUrl } from '@/utils/format'
 import { useUserStore } from '@/stores/user'
 import type { BookItem } from '@/types/home'
 
@@ -58,13 +58,19 @@ function persist(force = false) {
   saveTimer = window.setTimeout(run, 800)
 }
 
+async function fetchPdfData(url: string) {
+  const resp = await fetch(url)
+  if (!resp.ok) {
+    throw new Error(`PDF 下载失败 (${resp.status})`)
+  }
+  return new Uint8Array(await resp.arrayBuffer())
+}
+
 async function renderPdfPages(url: string) {
-  const loadingTask = pdfjsLib.getDocument({
-    url,
-    withCredentials: false,
-    // 部分静态资源跨域时仍可尝试
-    cMapUrl: undefined,
-  })
+  hint.value = '正在下载 PDF...'
+  const data = await fetchPdfData(url)
+  if (destroyed) return []
+  const loadingTask = pdfjsLib.getDocument({ data })
   const pdf = await loadingTask.promise
   if (destroyed) return []
   pageCount.value = pdf.numPages
@@ -171,7 +177,7 @@ async function openBook() {
   try {
     const detail: BookItem = await bookApi.detail(bookId.value)
     title.value = detail.title || '图书阅读'
-    const url = bookFileUrl(detail.fileUrl)
+    const url = pdfReadableUrl(detail.fileUrl)
     if (!url) throw new Error('该书暂无可读文件')
 
     hint.value = '正在加载 PDF...'

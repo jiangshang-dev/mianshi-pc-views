@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
 import HighlightText from './HighlightText.vue'
+import { openBookReader } from '@/utils/format'
 import type { SearchResultItem } from '@/types/search'
 
 const props = defineProps<{ item: SearchResultItem; keyword: string }>()
-const router = useRouter()
 
 function open() {
-  router.push(`/book/${props.item.id}`)
+  openBookReader(props.item.id)
 }
 
 function countText(n?: number) {

@@ -33,6 +33,31 @@ export function bookFileUrl(path?: string | null) {
   return `${base}/sys/common/static/${value}`
 }
 
+/** pdf.js 同源可读地址：跨域 OSS 走开发代理 /__pdf_proxy */
+export function pdfReadableUrl(path?: string | null) {
+  const url = bookFileUrl(path)
+  if (!url) return ''
+  if (url.startsWith('blob:') || url.startsWith('data:')) return url
+  if (url.startsWith('/') && !url.startsWith('//')) return url
+  try {
+    const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost')
+    if (typeof window !== 'undefined' && parsed.origin === window.location.origin) return url
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return `/__pdf_proxy?url=${encodeURIComponent(parsed.toString())}`
+    }
+  } catch {
+    /* ignore */
+  }
+  return url
+}
+
+/** 图书阅读页新标签打开 */
+export function openBookReader(id: string | number) {
+  if (!id) return
+  const url = `${window.location.origin}/book/${id}`
+  window.open(url, '_blank', 'noopener,noreferrer')
+}
+
 export function fromNow(value?: string) {
   if (!value) return ''
   const d = dayjs(value)

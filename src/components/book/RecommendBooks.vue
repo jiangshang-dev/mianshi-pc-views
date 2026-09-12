@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
 import SectionTitle from '@/components/common/SectionTitle.vue'
+import { openBookReader } from '@/utils/format'
 import type { BookItem } from '@/types/book'
 
 defineProps<{
@@ -8,8 +8,6 @@ defineProps<{
   items: BookItem[]
   moreTo?: string
 }>()
-
-const router = useRouter()
 
 function formatReaders(n: number) {
   if (n >= 10000) return `${(n / 10000).toFixed(1).replace(/\.0$/, '')}w人在读`
@@ -25,7 +23,7 @@ function formatReaders(n: number) {
         v-for="item in items"
         :key="item.id"
         class="card"
-        @click="router.push(`/book/${item.id}`)"
+        @click="openBookReader(item.id)"
       >
         <div class="cover" :style="{ background: item.cover }">
           <span>{{ item.title.slice(0, 2) }}</span>

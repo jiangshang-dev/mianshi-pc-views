@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { bookApi } from '@/api'
-import { fileUrl } from '@/utils/format'
+import { fileUrl, openBookReader } from '@/utils/format'
 import type { BookItem } from '@/types/home'
 
-const router = useRouter()
 const loading = ref(true)
 const books = ref<BookItem[]>([])
 
@@ -22,7 +20,7 @@ onMounted(async () => {
 
 function openBook(item: BookItem) {
   if (!item.id) return
-  router.push(`/book/${item.id}`)
+  openBookReader(item.id)
 }
 </script>
 

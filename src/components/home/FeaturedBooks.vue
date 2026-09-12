@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { fileUrl } from '@/utils/format'
+import { fileUrl, openBookReader } from '@/utils/format'
 import type { HomeBookItem } from '@/types/home'
 
 defineProps<{
@@ -14,7 +14,7 @@ function openMore() {
 }
 
 function openBook(item: HomeBookItem) {
-  router.push(`/book/${item.id}`)
+  openBookReader(item.id)
 }
 </script>
 

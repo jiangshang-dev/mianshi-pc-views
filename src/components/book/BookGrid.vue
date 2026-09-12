@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import { openBookReader } from '@/utils/format'
 import type { BookItem } from '@/types/book'
 
 defineProps<{
@@ -11,7 +11,6 @@ const emit = defineEmits<{
   'update:sort': [string]
 }>()
 
-const router = useRouter()
 // const sorts = [
 //   { key: 'recommend', label: '推荐' },
 //   { key: 'latest', label: '最新' },
@@ -42,7 +41,7 @@ function formatReaders(n: number) {
         v-for="item in items"
         :key="item.id"
         class="card"
-        @click="router.push(`/book/${item.id}`)"
+        @click="openBookReader(item.id)"
       >
         <div class="cover" :style="{ background: item.cover }">
           <span>{{ item.title.slice(0, 2) }}</span>
