@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /profile
+Disallow: /favorites
+Disallow: /member/pay
+Disallow: /mall/orders
+Disallow: /mall/confirm
+Disallow: /mall/address
+Disallow: /blog/compose
+Disallow: /interview/session
+
+Sitemap: https://www.mianshi-offer.cn/sitemap.xml

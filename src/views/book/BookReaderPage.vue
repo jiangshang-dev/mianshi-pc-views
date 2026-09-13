@@ -11,10 +11,8 @@ import { pdfReadableUrl } from '@/utils/format'
 import { useUserStore } from '@/stores/user'
 import type { BookItem } from '@/types/home'
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url,
-).toString()
+// 生产环境用 public 固定路径，避免 hashed worker 动态 import 失败
+pdfjsLib.GlobalWorkerOptions.workerSrc = `${import.meta.env.BASE_URL}pdf.worker.min.mjs`
 
 const route = useRoute()
 const router = useRouter()

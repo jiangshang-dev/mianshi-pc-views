@@ -1,6 +1,27 @@
 import { defineConfig, loadEnv, type Plugin, type Connect } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+
+/** 把 pdf.js worker 同步到 public，生产环境用固定 URL 加载 */
+function copyPdfWorkerPlugin(): Plugin {
+  const root = fileURLToPath(new URL('.', import.meta.url))
+  const src = resolve(root, 'node_modules/pdfjs-dist/build/pdf.worker.min.mjs')
+  const dest = resolve(root, 'public/pdf.worker.min.mjs')
+  const sync = () => {
+    if (!existsSync(src)) return
+    mkdirSync(dirname(dest), { recursive: true })
+    copyFileSync(src, dest)
+  }
+  return {
+    name: 'copy-pdf-worker',
+    buildStart: sync,
+    configureServer() {
+      sync()
+    },
+  }
+}
 
 /** 同源代理 OSS PDF，避免 pdf.js 跨域 Failed to fetch */
 function pdfProxyPlugin(): Plugin {
@@ -60,11 +81,14 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const target = env.VITE_APP_API_BASE_URL || 'http://localhost:8080'
   return {
-    plugins: [vue(), pdfProxyPlugin()],
+    plugins: [vue(), copyPdfWorkerPlugin(), pdfProxyPlugin()],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
+    },
+    build: {
+      assetsInlineLimit: 0,
     },
     server: {
       port: 5173,
