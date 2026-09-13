@@ -154,6 +154,7 @@ export const memberApi = {
   createOrder: (planId: string, channel: 'alipay' | 'apple_pay') =>
     post<PcMemberOrder>('/api/member/pc/order', { planId, channel }),
   getOrder: (orderId: string) => get<PcMemberOrder>(`/api/member/pc/order/${orderId}`),
+  syncOrder: (orderId: string) => post<PcMemberOrder>(`/api/member/pc/order/${orderId}/sync`),
   confirmOrder: (orderId: string, paymentProof?: string) =>
     post<MemberMe>('/api/member/pc/order/confirm', { orderId, paymentProof }),
 }

@@ -265,18 +265,18 @@ async function confirmPay() {
   if (!selectedPlan.value) return
   paying.value = true
   try {
-    const order = await memberApi.createOrder(selectedPlan.value.id, payChannel.value)
-    const proof =
-      payChannel.value === 'alipay'
-        ? `alipay_${Date.now()}`
-        : `apple_pay_${Date.now()}`
-    const snap = await memberApi.confirmOrder(order.orderId, proof)
-    me.value = snap
-    userStore.member = snap
-    payOpen.value = false
-    successOpen.value = true
+    if (payChannel.value === 'alipay') {
+      const order = await memberApi.createOrder(selectedPlan.value.id, 'alipay')
+      payOpen.value = false
+      const url = `${window.location.origin}/member/pay?orderId=${encodeURIComponent(order.orderId)}`
+      window.open(url, '_blank', 'noopener,noreferrer')
+      message.success('已打开支付宝扫码支付页')
+      return
+    }
+    // 预留：Apple Pay / 微信等其它渠道
+    message.info('当前仅支持支付宝扫码，其它支付方式即将上线')
   } catch (e) {
-    message.error((e as Error).message || '支付失败，请稍后重试')
+    message.error((e as Error).message || '创建支付单失败，请稍后重试')
   } finally {
     paying.value = false
   }
@@ -446,7 +446,7 @@ onMounted(() => {
       v-model:open="payOpen"
       title="确认开通会员"
       :confirm-loading="paying"
-      :ok-text="`确认支付 ${fenYuanFixed(selectedPlan?.priceFen)}`"
+      :ok-text="`去支付宝支付 ${fenYuanFixed(selectedPlan?.priceFen)}`"
       cancel-text="取消"
       @ok="confirmPay"
     >
@@ -459,13 +459,18 @@ onMounted(() => {
         <div class="channels">
           <label :class="{ active: payChannel === 'alipay' }">
             <input v-model="payChannel" type="radio" value="alipay" />
-            支付宝
+            支付宝扫码
           </label>
-          <label :class="{ active: payChannel === 'apple_pay' }">
-            <input v-model="payChannel" type="radio" value="apple_pay" />
-            Apple Pay
+          <label class="disabled" title="即将支持">
+            <input type="radio" value="wechat" disabled />
+            微信支付（即将支持）
+          </label>
+          <label class="disabled" title="即将支持">
+            <input type="radio" value="apple_pay" disabled />
+            Apple Pay（即将支持）
           </label>
         </div>
+        <p class="pay-hint">确认后将新开页面展示支付宝收款二维码</p>
       </div>
     </a-modal>
 
@@ -865,7 +870,17 @@ table {
       border-color: #1677ff;
       background: #f8fbff;
     }
+    &.disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      color: #94a3b8;
+    }
   }
+}
+.pay-hint {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
 }
 .ok-box {
   text-align: left;

@@ -357,6 +357,7 @@ export interface PcMemberOrder {
   channel?: 'alipay' | 'apple_pay' | string
   status?: string
   payUrl?: string
+  qrCode?: string
 }
 
 export interface FavoriteQuestion {

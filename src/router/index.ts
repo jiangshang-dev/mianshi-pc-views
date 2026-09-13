@@ -51,6 +51,7 @@ const router = createRouter({
         { path: 'profile', name: 'profile', component: () => import('@/views/user/UserCenterPage.vue'), meta: { title: '个人中心', auth: true } },
         { path: 'favorites', name: 'favorites', component: () => import('@/views/user/FavoritesPage.vue'), meta: { title: '我的收藏', auth: true } },
         { path: 'member', name: 'member', component: () => import('@/views/member/MemberPage.vue'), meta: { title: '会员中心', auth: true } },
+        { path: 'member/pay', name: 'member-pay', component: () => import('@/views/member/MemberPayPage.vue'), meta: { title: '支付宝支付', auth: true } },
         { path: 'search', name: 'search', component: () => import('@/views/search/SearchPage.vue'), meta: { title: '搜索' } },
         { path: 'download', name: 'download', component: () => import('@/views/download/DownloadPage.vue'), meta: { title: '下载 App' } },
         { path: 'about', name: 'about', component: () => import('@/views/site/AboutPage.vue'), meta: { title: '关于我们' } },
