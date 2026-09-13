@@ -10,7 +10,6 @@ import { blogApi } from '@/api'
 import type { BlogArticle, BlogCategory } from '@/types/models'
 import type { ColumnItem } from '@/types/column'
 import { fileUrl } from '@/utils/format'
-import { message } from 'ant-design-vue'
 import { getToken } from '@/utils/auth'
 
 const router = useRouter()
@@ -90,17 +89,6 @@ function goPublish() {
   router.push('/blog/compose')
 }
 
-async function onSubscribe(id: string) {
-  try {
-    await blogApi.favorite(id)
-    const item = columns.value.find((c) => c.id === id)
-    if (item) item.subscribed = true
-    message.success('已订阅')
-  } catch (e) {
-    message.error((e as Error).message || '订阅失败，请先登录')
-  }
-}
-
 const featured = computed(() => columns.value.filter((c) => c.featured).slice(0, 2))
 
 watch([activeCat, sort], () => void load())
@@ -136,7 +124,7 @@ onMounted(async () => {
       </div>
       <div class="block">
         <p v-if="loading" class="tip">加载中...</p>
-        <ColumnList v-model:sort="sort" :items="columns" @subscribe="onSubscribe" />
+        <ColumnList v-model:sort="sort" :items="columns" />
       </div>
     </div>
   </div>

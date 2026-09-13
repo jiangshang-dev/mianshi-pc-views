@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
+import { ReadOutlined } from '@ant-design/icons-vue'
 import type { ColumnItem } from '@/types/column'
 
 defineProps<{
@@ -9,7 +10,6 @@ defineProps<{
 
 const emit = defineEmits<{
   'update:sort': [string]
-  subscribe: [string]
 }>()
 
 const router = useRouter()
@@ -20,20 +20,15 @@ const sorts = [
 ]
 
 function formatViews(n: number) {
-  if (n >= 10000) return `${(n / 10000).toFixed(1).replace(/\.0$/, '')}w阅读`
-  return `${n}阅读`
-}
-
-function onSubscribe(e: Event, item: ColumnItem) {
-  e.stopPropagation()
-  if (!item.subscribed) emit('subscribe', item.id)
+  if (n >= 10000) return `${(n / 10000).toFixed(1).replace(/\.0$/, '')}w 阅读`
+  return `${n} 阅读`
 }
 </script>
 
 <template>
-  <section>
+  <section class="panel">
     <div class="hd">
-      <h2>全部专栏</h2>
+      <h2><ReadOutlined /> 全部专栏</h2>
       <div class="tabs">
         <button
           v-for="s in sorts"
@@ -51,7 +46,7 @@ function onSubscribe(e: Event, item: ColumnItem) {
       <article
         v-for="item in items"
         :key="item.id"
-        class="card"
+        class="row"
         @click="router.push(`/blog/${item.id}`)"
       >
         <div class="cover" :style="{ background: item.cover }">
@@ -59,107 +54,101 @@ function onSubscribe(e: Event, item: ColumnItem) {
         </div>
         <div class="main">
           <h3>{{ item.title }}</h3>
-          <p class="author">作者：{{ item.author }}</p>
-          <p class="summary">{{ item.summary }}</p>
-          <div class="stats">
-            {{ item.articleCount }}篇 · {{ formatViews(item.views) }}
-          </div>
-        </div>
-        <div class="side">
-          <div class="price">¥{{ item.price }}</div>
-          <button
-            type="button"
-            class="sub"
-            :class="{ done: item.subscribed }"
-            @click="onSubscribe($event, item)"
-          >
-            {{ item.subscribed ? '已订阅' : '订阅' }}
-          </button>
+          <p class="desc">作者：{{ item.author }} · {{ item.summary }}</p>
+          <div class="stats">{{ item.articleCount }} 篇 · {{ formatViews(item.views) }}</div>
         </div>
       </article>
+      <div v-if="!items.length" class="empty">暂无专栏</div>
     </div>
   </section>
 </template>
 
 <style scoped lang="scss">
+.panel {
+  background: #fff;
+  border: 1px solid #e8eef5;
+  border-radius: 16px;
+  overflow: hidden;
+}
 .hd {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
+  padding: 18px 22px 12px;
   flex-wrap: wrap;
 }
 h2 {
   margin: 0;
-  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
   color: #0f172a;
+  :deep(.anticon) {
+    color: #1677ff;
+    font-size: 18px;
+  }
 }
 .tabs {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   button {
     height: 34px;
-    padding: 0 14px;
+    padding: 0 12px;
     border: 0;
-    border-radius: 10px;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
     background: transparent;
     color: #64748b;
     cursor: pointer;
+    font-size: 14px;
     &.on {
-      background: #e8f1ff;
       color: #1677ff;
       font-weight: 600;
+      border-bottom-color: #1677ff;
     }
   }
 }
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  padding: 0 8px 8px;
 }
-.card {
+.row {
   display: grid;
-  grid-template-columns: 88px 1fr auto;
-  gap: 18px;
+  grid-template-columns: 120px 1fr;
+  gap: 16px;
   align-items: center;
-  padding: 18px;
-  background: #fff;
-  border: 1px solid #e8eef5;
-  border-radius: 16px;
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+  padding: 16px 14px;
+  border-top: 1px solid #f1f5f9;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: background 0.15s ease;
   &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    background: #f8fafc;
+    h3 { color: #1677ff; }
   }
 }
 .cover {
-  width: 88px;
-  height: 88px;
-  border-radius: 14px;
+  width: 120px;
+  height: 72px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 700;
   color: #1677ff;
+  overflow: hidden;
 }
-.main {
-  min-width: 0;
-}
+.main { min-width: 0; }
 h3 {
   margin: 0;
   font-size: 16px;
+  font-weight: 650;
   color: #0f172a;
+  line-height: 1.4;
+  transition: color 0.15s ease;
 }
-.author {
-  margin: 6px 0;
-  font-size: 13px;
-  color: #64748b;
-}
-.summary {
-  margin: 0;
+.desc {
+  margin: 6px 0 0;
   font-size: 13px;
   color: #94a3b8;
   white-space: nowrap;
@@ -171,45 +160,19 @@ h3 {
   font-size: 12px;
   color: #94a3b8;
 }
-.side {
-  text-align: right;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
+.empty {
+  padding: 36px;
+  text-align: center;
+  color: #94a3b8;
 }
-.price {
-  color: #ff4d4f;
-  font-size: 20px;
-  font-weight: 700;
-}
-.sub {
-  height: 36px;
-  min-width: 88px;
-  border: 0;
-  border-radius: 10px;
-  background: #1677ff;
-  color: #fff;
-  font-weight: 600;
-  cursor: pointer;
-  &.done {
-    background: #e8eef5;
-    color: #64748b;
-    cursor: default;
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: 88px 1fr;
+    gap: 12px;
   }
-  &:not(.done):hover {
-    background: #0f6bef;
-  }
-}
-@media (max-width: 700px) {
-  .card {
-    grid-template-columns: 72px 1fr;
-  }
-  .side {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
+  .cover {
+    width: 88px;
+    height: 56px;
   }
 }
 </style>

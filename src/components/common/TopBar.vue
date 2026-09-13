@@ -35,8 +35,8 @@ const onUserMenu: MenuProps['onClick'] = ({ key }) => {
       <span class="slogan">让技术学习更简单，让面试更有底气！</span>
       <div class="top-right">
         <router-link class="text-link" to="/">首页</router-link>
-        <router-link class="text-link" to="/contact">帮助中心</router-link>
-        <router-link class="text-link" to="/contact">联系我们</router-link>
+<!--        <router-link class="text-link" to="/contact">帮助中心</router-link>-->
+<!--        <router-link class="text-link" to="/contact">联系我们</router-link>-->
         <router-link class="text-link member-link" :class="{ active: onMember }" to="/member">
           <CrownFilled class="crown" />
           成为会员

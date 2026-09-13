@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { blogApi, pointsApi, profileApi, uploadFile } from '@/api'
 import { useUserStore } from '@/stores/user'
-import { blogStatusLabel, fileUrl, formatTime } from '@/utils/format'
+import { blogStatusLabel, fileUrl, formatTime, memberExpireLabel } from '@/utils/format'
 import type { BlogArticle, PointsMe, UserInfo } from '@/types/models'
 
 const router = useRouter()
@@ -20,6 +20,7 @@ const pwd = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
 async function load() {
   me.value = await pointsApi.me()
   userStore.applyPoints(me.value)
+  await userStore.refreshExtras()
   const page = await blogApi.mine(1, 20).catch(() => ({ records: [] as BlogArticle[] }))
   articles.value = page.records || []
   favorites.value = await blogApi.favorites().catch(() => [])
@@ -59,6 +60,20 @@ function logout() {
   router.replace('/')
 }
 
+function openArticle(record: BlogArticle) {
+  if (record.status === 1) {
+    router.push(`/blog/${record.id}`)
+    return
+  }
+  router.push({ path: `/blog/${record.id}`, query: { preview: '1' } })
+}
+
+function statusColor(status?: number) {
+  if (status === 1) return 'success'
+  if (status === 2) return 'error'
+  return 'processing'
+}
+
 onMounted(load)
 </script>
 
@@ -67,8 +82,14 @@ onMounted(load)
     <div class="ms-card hero">
       <a-avatar :size="64" :src="fileUrl(userStore.user?.avatar)">{{ userStore.displayName.slice(0, 1) }}</a-avatar>
       <div class="who">
-        <h2>{{ userStore.displayName }} <a-tag v-if="userStore.member?.member" color="gold">会员</a-tag></h2>
-        <p>{{ userStore.user?.email || userStore.user?.phone || '完善资料，同步 App 账号' }}</p>
+        <h2>
+          {{ userStore.displayName }}
+          <a-tag v-if="userStore.member?.member" color="gold">
+            {{ userStore.member.lifetime ? '永久会员' : (userStore.member.planName || '会员') }}
+          </a-tag>
+        </h2>
+        <p class="contact">{{ userStore.user?.email || userStore.user?.phone || '完善资料，同步 App 账号' }}</p>
+        <p v-if="userStore.member?.member" class="expire">{{ memberExpireLabel(userStore.member) }}</p>
       </div>
       <div class="ops">
         <a-button @click="profileOpen = true">编辑资料</a-button>
@@ -100,22 +121,28 @@ onMounted(load)
     <div class="ms-card block">
       <div class="hd">
         <h3>我的专栏</h3>
-        <a-button type="primary" @click="router.push('/blog/compose')">发专栏</a-button>
+        <a-button type="primary" @click="router.push('/blog/compose')">发布专栏</a-button>
       </div>
-      <a-table :data-source="articles" :pagination="false" row-key="id">
-        <a-table-column title="标题" data-index="title">
-          <template #default="{ record }">
-            <a @click="record.status === 1 ? router.push(`/blog/${record.id}`) : router.push({ path: '/blog/compose', query: { id: record.id } })">{{ record.title }}</a>
-            <div v-if="record.status === 2" class="reason">驳回：{{ record.rejectReason }}</div>
-          </template>
-        </a-table-column>
-        <a-table-column title="状态">
-          <template #default="{ record }">{{ blogStatusLabel(record.status) }}</template>
-        </a-table-column>
-        <a-table-column title="时间">
-          <template #default="{ record }">{{ formatTime(record.publishTime) }}</template>
-        </a-table-column>
-      </a-table>
+      <div class="mine-list">
+        <div v-for="record in articles" :key="record.id" class="mine-row">
+          <div class="mine-main" @click="openArticle(record)">
+            <div class="title">{{ record.title }}</div>
+            <div class="sub">
+              <a-tag :color="statusColor(record.status)">{{ blogStatusLabel(record.status) }}</a-tag>
+              <span>{{ formatTime(record.publishTime) }}</span>
+            </div>
+            <div v-if="record.status === 2 && record.rejectReason" class="reason">驳回：{{ record.rejectReason }}</div>
+          </div>
+          <a-button
+            v-if="record.status !== 1"
+            type="link"
+            @click.stop="router.push({ path: '/blog/compose', query: { id: record.id } })"
+          >
+            编辑
+          </a-button>
+        </div>
+        <div v-if="!articles.length" class="empty">暂无投稿，去发布第一篇专栏吧</div>
+      </div>
     </div>
 
     <div class="ms-card block">
@@ -148,15 +175,49 @@ onMounted(load)
 <style scoped>
 .hero { display: flex; gap: 16px; align-items: center; padding: 20px; }
 .who { flex: 1; }
-.who p { color: #6b7280; }
+.who .contact { color: #6b7280; margin: 4px 0 0; }
+.who .expire {
+  margin: 6px 0 0;
+  color: #b45309;
+  font-size: 13px;
+  font-weight: 600;
+}
 .ops { display: flex; gap: 8px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
 .block { padding: 16px 20px 20px; margin-bottom: 16px; }
 .pts { display: flex; justify-content: space-between; align-items: center; }
 .num { font-size: 36px; font-weight: 700; }
 .label { color: #6b7280; }
-.hd { display: flex; justify-content: space-between; align-items: center; }
-.reason { color: #ef4444; font-size: 12px; }
+.hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.reason { color: #ef4444; font-size: 12px; margin-top: 4px; }
+.mine-list { margin-top: 4px; }
+.mine-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f3f4f6;
+}
+.mine-main {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.mine-main .title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.45;
+}
+.mine-main:hover .title { color: #1677ff; }
+.mine-main .sub {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #94a3b8;
+  font-size: 12px;
+}
 .fav { padding: 10px 0; border-bottom: 1px solid #f3f4f6; cursor: pointer; }
 .empty { color: #9ca3af; padding: 12px 0; }
 </style>

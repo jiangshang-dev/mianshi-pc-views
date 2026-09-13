@@ -252,6 +252,7 @@ export interface MallOrder {
   coverUrl?: string
   goodsType?: string
   payType?: string
+  payChannel?: string
   quantity?: number
   pointsCost?: number
   amountFen?: number
@@ -272,6 +273,7 @@ export interface MallOrder {
   createTime?: string
   panUrl?: string
   panCode?: string
+  iapOrderId?: string
 }
 
 export interface MallMe {
@@ -339,7 +341,7 @@ export interface MemberMe {
   lifetime?: boolean
   planCode?: string
   planName?: string
-  expireTime?: number
+  expireTime?: number | string
   questionAi?: MemberQuota | null
   interviewAi?: MemberQuota | null
   plans?: MemberPlan[]

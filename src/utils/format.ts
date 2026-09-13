@@ -70,6 +70,29 @@ export function formatTime(value?: string) {
   return d.isValid() ? d.format('YYYY-MM-DD HH:mm') : value
 }
 
+/** 会员到期时间戳（毫秒，兼容数字字符串）；非法返回空串 */
+export function formatExpireDateTime(ts?: number | string | null) {
+  if (ts === undefined || ts === null || ts === '') return ''
+  const n = typeof ts === 'number' ? ts : Number(String(ts).trim())
+  if (!Number.isFinite(n) || n <= 0) return ''
+  // 兼容秒级时间戳
+  const ms = n < 1e12 ? n * 1000 : n
+  const d = dayjs(ms)
+  return d.isValid() ? d.format('YYYY-MM-DD HH:mm') : ''
+}
+
+/** 会员有效期文案：永久 / 有效期至 … / 空 */
+export function memberExpireLabel(me?: {
+  member?: boolean
+  lifetime?: boolean
+  expireTime?: number | string | null
+} | null) {
+  if (!me?.member) return ''
+  if (me.lifetime) return '永久有效，尊享全部会员权益'
+  const text = formatExpireDateTime(me.expireTime)
+  return text ? `有效期至 ${text}` : '会员权益生效中'
+}
+
 export function fenText(fen?: number) {
   const v = fen ?? 0
   return `¥${(v / 100).toFixed(2)}`

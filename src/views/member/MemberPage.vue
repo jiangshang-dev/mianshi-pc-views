@@ -16,6 +16,7 @@ import {
 } from '@ant-design/icons-vue'
 import { memberApi } from '@/api'
 import { useUserStore } from '@/stores/user'
+import { formatExpireDateTime, memberExpireLabel } from '@/utils/format'
 import type { MemberMe, MemberPlan } from '@/types/models'
 
 const router = useRouter()
@@ -111,9 +112,7 @@ const heroHighlight = computed(() => {
 
 const heroSub = computed(() => {
   if (!isMember.value) return '优质内容，助你拿下心仪 Offer'
-  if (isLifetime.value) return '永久有效，尊享全部会员权益'
-  if (me.value?.expireTime) return `有效期至 ${formatDate(me.value.expireTime)}`
-  return '会员权益生效中'
+  return memberExpireLabel(me.value) || '会员权益生效中'
 })
 
 const actionLabel = computed(() => {
@@ -139,12 +138,6 @@ const durationText = computed(() => {
   }
   return `${p.durationDays}天`
 })
-
-function formatDate(ts?: number) {
-  if (!ts) return '—'
-  const d = new Date(ts)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 function fenYuan(fen?: number) {
   return `¥${((Number(fen) || 0) / 100).toFixed(2)}`
@@ -482,7 +475,7 @@ onMounted(() => {
         <div class="row"><span>当前套餐</span><b>{{ me?.planName || selectedPlan?.name }}</b></div>
         <div class="row">
           <span>有效期</span>
-          <b>{{ isLifetime ? '永久有效' : formatDate(me?.expireTime) }}</b>
+          <b>{{ isLifetime ? '永久有效' : formatExpireDateTime(me?.expireTime) || '—' }}</b>
         </div>
         <button type="button" class="ok-btn" @click="goLearn">开始学习</button>
       </div>
