@@ -405,7 +405,7 @@ onBeforeUnmount(() => {
           class="flip-book"
           :style="{ width: bookHostWidth }"
         />
-        <p class="tip">默认单页放大阅读 · 可切换双页 · A+/A- 调节大小 · 拖拽书角 / ← → 翻页</p>
+        <p class="tip">默认单页放大阅读 · 可切换双页 · A+/A- 调节大小 · 拖拽书角 / ← → 翻页 · 内容超出时可向下滚动</p>
       </div>
 
       <div v-if="!loading && !hasPages" class="empty">
@@ -496,8 +496,8 @@ onBeforeUnmount(() => {
 .stage {
   flex: 1;
   min-height: 0;
-  display: grid;
-  place-items: center;
+  overflow: auto;
+  scrollbar-gutter: stable;
   padding: 4px 8px 8px;
 }
 .loading,
@@ -534,11 +534,13 @@ onBeforeUnmount(() => {
 }
 .book-wrap {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  padding: 4px 0 12px;
+  box-sizing: border-box;
 }
 .flip-book {
   margin: 0 auto;
