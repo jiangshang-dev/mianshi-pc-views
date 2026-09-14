@@ -13,7 +13,7 @@
 | sitemap.xml（核心栏目） | `public/sitemap.xml` |
 | 登录/个人中心等 noindex | 路由 `meta.noindex` |
 
-重新 `npm run build` 后，确保 `dist/robots.txt`、`dist/sitemap.xml`、`dist/pdf.worker.min.mjs` 都部署到线上根目录。
+重新 `npm run build` 后，确保 `dist/robots.txt`、`dist/sitemap.xml` 与 `dist/assets/*pdf.worker*` 都部署到线上。
 
 ## Nginx 建议
 
@@ -23,15 +23,16 @@ server {
   root /path/to/mianshi-pc-views/dist;
   index index.html;
 
+  # .mjs 不能是 application/octet-stream，否则 pdf.js worker 加载失败
+  location ~* \.mjs$ {
+    types { }
+    default_type application/javascript;
+    try_files $uri =404;
+  }
+
   # SPA：静态文件优先，否则回退 index.html
   location / {
     try_files $uri $uri/ /index.html;
-  }
-
-  # pdf.js worker：必须按静态资源返回，不要落到 index.html
-  location = /pdf.worker.min.mjs {
-    add_header Content-Type application/javascript;
-    try_files $uri =404;
   }
 
   # 生产环境 PDF 跨域代理（与本地 Vite /__pdf_proxy 对齐）

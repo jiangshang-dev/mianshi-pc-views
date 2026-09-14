@@ -93,6 +93,18 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
+        // 图书 PDF：同源反代阿里云 OSS（与生产 Nginx /oss-proxy/ 对齐）
+        '/oss-proxy': {
+          target: 'https://mymianshioffer.oss-cn-beijing.aliyuncs.com',
+          changeOrigin: true,
+          secure: true,
+          rewrite: (p) => p.replace(/^\/oss-proxy/, ''),
+        },
+        '/csSocket': {
+          target,
+          changeOrigin: true,
+          ws: true,
+        },
         '/api': {
           target,
           changeOrigin: true,

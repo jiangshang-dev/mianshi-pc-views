@@ -7,12 +7,10 @@ import { PageFlip } from 'page-flip'
 import type { SizeType } from 'page-flip'
 import * as pdfjsLib from 'pdfjs-dist'
 import { bookApi } from '@/api'
-import { pdfReadableUrl } from '@/utils/format'
+import { bookPdfApiUrl, pdfReadableUrl } from '@/utils/format'
+import { ensurePdfWorker } from '@/utils/pdfWorker'
 import { useUserStore } from '@/stores/user'
 import type { BookItem } from '@/types/home'
-
-// 生产环境用 public 固定路径，避免 hashed worker 动态 import 失败
-pdfjsLib.GlobalWorkerOptions.workerSrc = `${import.meta.env.BASE_URL}pdf.worker.min.mjs`
 
 const route = useRoute()
 const router = useRouter()
@@ -74,10 +72,55 @@ async function fetchPdfData(url: string) {
   if (!resp.ok) {
     throw new Error(`PDF 下载失败 (${resp.status})`)
   }
-  return new Uint8Array(await resp.arrayBuffer())
+  const buf = new Uint8Array(await resp.arrayBuffer())
+  if (buf.length < 5 || buf[0] !== 0x25 || buf[1] !== 0x50 || buf[2] !== 0x44 || buf[3] !== 0x46) {
+    const head = new TextDecoder('utf-8', { fatal: false }).decode(buf.slice(0, Math.min(400, buf.length)))
+    if (head.trimStart().startsWith('{')) {
+      try {
+        const j = JSON.parse(new TextDecoder().decode(buf)) as { message?: string }
+        throw new Error(j.message || '图书文件接口不可用')
+      } catch (e) {
+        if (e instanceof SyntaxError) {
+          /* fall through */
+        } else {
+          throw e
+        }
+      }
+    }
+    if (/<!doctype|<html/i.test(head)) {
+      throw new Error('拿到的是网页而不是 PDF，请检查代理/后端是否已部署')
+    }
+    throw new Error('Invalid PDF structure.')
+  }
+  return buf
+}
+
+/** 开发优先同源 OSS 代理；再试后端 /file */
+function pdfCandidateUrls(detail: BookItem): string[] {
+  const list: string[] = []
+  const viaOss = pdfReadableUrl(detail.fileUrl)
+  if (viaOss) list.push(viaOss)
+  const viaApi = bookPdfApiUrl(bookId.value)
+  if (viaApi && !list.includes(viaApi)) list.push(viaApi)
+  return list
+}
+
+async function fetchPdfWithFallback(detail: BookItem) {
+  const urls = pdfCandidateUrls(detail)
+  if (!urls.length) throw new Error('该书暂无可读文件')
+  let last: Error | null = null
+  for (const url of urls) {
+    try {
+      return await fetchPdfData(url)
+    } catch (e) {
+      last = e as Error
+    }
+  }
+  throw last || new Error('PDF 下载失败')
 }
 
 async function renderPdfPages(data: Uint8Array) {
+  await ensurePdfWorker()
   const loadingTask = pdfjsLib.getDocument({ data })
   const pdf = await loadingTask.promise
   if (destroyed) return []
@@ -265,11 +308,9 @@ async function openBook() {
   try {
     const detail: BookItem = await bookApi.detail(bookId.value)
     title.value = detail.title || '图书阅读'
-    const url = pdfReadableUrl(detail.fileUrl)
-    if (!url) throw new Error('该书暂无可读文件')
 
     hint.value = '正在下载 PDF...'
-    pdfDataCache = await fetchPdfData(url)
+    pdfDataCache = await fetchPdfWithFallback(detail)
     if (destroyed) return
     hint.value = '正在渲染高清页面...'
     const images = await renderPdfPages(pdfDataCache)

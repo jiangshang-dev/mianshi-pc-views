@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import HomeHeader from '@/components/home/HomeHeader.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
+import CustomerServiceWidget from '@/components/CustomerServiceWidget.vue'
 
 const route = useRoute()
 const motto = computed(() => (route.meta.motto as string) || undefined)
@@ -15,6 +16,7 @@ const motto = computed(() => (route.meta.motto as string) || undefined)
       <router-view />
     </main>
     <SiteFooter />
+    <CustomerServiceWidget />
   </div>
 </template>
 

@@ -33,8 +33,35 @@ export function bookFileUrl(path?: string | null) {
   return `${base}/sys/common/static/${value}`
 }
 
-/** pdf.js 同源可读地址：跨域 OSS 走开发代理 /__pdf_proxy */
+/** 把 OSS 绝对地址改成同源 /oss-proxy/...，开发走 Vite，生产走 Nginx */
+export function ossSameOriginUrl(path?: string | null) {
+  const url = bookFileUrl(path)
+  if (!url) return ''
+  if (url.startsWith('/') && !url.startsWith('//')) return url
+  try {
+    const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost')
+    const host = parsed.hostname
+    const isOss =
+      host.includes('aliyuncs.com') || host.includes('aliyun') || host.startsWith('oss-')
+    if (!isOss) return ''
+    const segs = parsed.pathname.split('/').map((s) => {
+      if (!s) return ''
+      try {
+        return encodeURIComponent(decodeURIComponent(s))
+      } catch {
+        return encodeURIComponent(s)
+      }
+    })
+    return `/oss-proxy${segs.join('/')}${parsed.search || ''}`
+  } catch {
+    return ''
+  }
+}
+
+/** pdf.js 可读地址：优先同源 OSS 代理；开发可再走 /__pdf_proxy */
 export function pdfReadableUrl(path?: string | null) {
+  const viaOss = ossSameOriginUrl(path)
+  if (viaOss) return viaOss
   const url = bookFileUrl(path)
   if (!url) return ''
   if (url.startsWith('blob:') || url.startsWith('data:')) return url
@@ -42,13 +69,23 @@ export function pdfReadableUrl(path?: string | null) {
   try {
     const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost')
     if (typeof window !== 'undefined' && parsed.origin === window.location.origin) return url
-    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+    if (import.meta.env.DEV && (parsed.protocol === 'http:' || parsed.protocol === 'https:')) {
       return `/__pdf_proxy?url=${encodeURIComponent(parsed.toString())}`
     }
+    return parsed.toString()
   } catch {
     /* ignore */
   }
   return url
+}
+
+/** 同源图书 PDF（后端转发 OSS；需后端已部署 /api/book/{id}/file） */
+export function bookPdfApiUrl(bookId: string | number) {
+  if (!bookId) return ''
+  const path = `/api/book/${bookId}/file`
+  if (import.meta.env.DEV) return path
+  const base = (import.meta.env.VITE_APP_API_BASE_URL || '').replace(/\/$/, '')
+  return `${base}${path}`
 }
 
 /** 图书阅读页新标签打开 */
