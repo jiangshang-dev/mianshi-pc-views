@@ -16,15 +16,25 @@ const session = ref<CsSession | null>(null)
 const messages = ref<CsMessage[]>([])
 const draft = ref('')
 const msgBox = ref<HTMLElement | null>(null)
+const connected = ref(false)
+const pollOk = ref(false)
+let pollTimer: number | undefined
 let ws: WebSocket | null = null
 let pingTimer: number | undefined
+let reconnectTimer: number | undefined
+let lastSyncKey = ''
 
-const connected = ref(false)
 const title = computed(() => {
   if (!session.value) return '在线客服'
   if (Number(session.value.status) === 2) return '会话已结束'
   if (session.value.agentName || Number(session.value.status) === 1) return '在线客服'
   return '客服排队中'
+})
+
+const linkText = computed(() => {
+  if (connected.value) return '实时已连接'
+  if (pollOk.value) return '已同步（轮询）'
+  return '连接中…'
 })
 
 function displaySender(m: CsMessage) {
@@ -50,7 +60,7 @@ async function toggle() {
   if (open.value) {
     await boot()
   } else {
-    teardownWs()
+    teardown()
   }
 }
 
@@ -65,12 +75,47 @@ async function boot() {
     }
     session.value = await csApi.mine('pc')
     messages.value = (await csApi.messages(session.value.id)) || []
+    lastSyncKey = syncKey(messages.value)
+    pollOk.value = true
     await scrollBottom()
+    startPoll()
     connectWs()
   } catch (e) {
     message.error((e as Error).message || '打开客服失败')
   } finally {
     loading.value = false
+  }
+}
+
+function syncKey(list: CsMessage[]) {
+  return `${list.length}|${list.map((m) => m.id).join(',')}`
+}
+
+function startPoll() {
+  stopPoll()
+  pollTimer = window.setInterval(() => {
+    void pollOnce()
+  }, 2500)
+}
+
+function stopPoll() {
+  window.clearInterval(pollTimer)
+  pollTimer = undefined
+}
+
+async function pollOnce() {
+  if (!open.value || !session.value?.id) return
+  try {
+    const list = (await csApi.messages(session.value.id)) || []
+    pollOk.value = true
+    const key = syncKey(list)
+    if (key === lastSyncKey) return
+    const grew = list.length > messages.value.length
+    lastSyncKey = key
+    messages.value = list
+    if (grew) await scrollBottom()
+  } catch {
+    /* 保持上次状态 */
   }
 }
 
@@ -107,6 +152,7 @@ function connectWs() {
       if (data.type === 'chat' && data.message) {
         if (!messages.value.find((m) => m.id === data.message.id)) {
           messages.value.push(data.message)
+          lastSyncKey = syncKey(messages.value)
           await scrollBottom()
         }
       }
@@ -119,12 +165,11 @@ function connectWs() {
   }, 25000)
 }
 
-let reconnectTimer: number | undefined
 function scheduleReconnect() {
   window.clearTimeout(reconnectTimer)
   reconnectTimer = window.setTimeout(() => {
     if (open.value && !connected.value) connectWs()
-  }, 2000)
+  }, 5000)
 }
 
 function teardownWs(clearReconnect = true) {
@@ -136,10 +181,20 @@ function teardownWs(clearReconnect = true) {
   }
   if (ws) {
     ws.onclose = null
-    ws.close()
+    try {
+      ws.close()
+    } catch {
+      /* ignore */
+    }
   }
   ws = null
   connected.value = false
+}
+
+function teardown() {
+  stopPoll()
+  teardownWs(true)
+  pollOk.value = false
 }
 
 async function send() {
@@ -154,6 +209,7 @@ async function send() {
     const msg = await csApi.send(session.value.id, text)
     draft.value = ''
     if (!messages.value.find((m) => m.id === msg.id)) messages.value.push(msg)
+    lastSyncKey = syncKey(messages.value)
     await scrollBottom()
   } catch (e) {
     message.error((e as Error).message || '发送失败')
@@ -174,7 +230,7 @@ async function scrollBottom() {
   if (msgBox.value) msgBox.value.scrollTop = msgBox.value.scrollHeight
 }
 
-onBeforeUnmount(() => teardownWs())
+onBeforeUnmount(() => teardown())
 </script>
 
 <template>
@@ -188,9 +244,9 @@ onBeforeUnmount(() => teardownWs())
       <div class="panel-hd">
         <div>
           <div class="panel-title">{{ title }}</div>
-          <div class="panel-sub">{{ connected ? '实时已连接' : '连接中…' }}</div>
+          <div class="panel-sub">{{ linkText }}</div>
         </div>
-        <button class="icon-btn" type="button" @click="open = false; teardownWs()">
+        <button class="icon-btn" type="button" @click="open = false; teardown()">
           <CloseOutlined />
         </button>
       </div>
