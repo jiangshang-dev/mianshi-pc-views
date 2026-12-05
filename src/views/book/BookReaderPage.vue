@@ -1,16 +1,23 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LeftOutlined, RightOutlined, CloseOutlined } from '@ant-design/icons-vue'
+import { LeftOutlined, RightOutlined, CloseOutlined, UnorderedListOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { PageFlip } from 'page-flip'
 import type { SizeType } from 'page-flip'
 import * as pdfjsLib from 'pdfjs-dist'
+import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { bookApi } from '@/api'
 import { bookPdfApiUrl, pdfReadableUrl } from '@/utils/format'
 import { ensurePdfWorker } from '@/utils/pdfWorker'
 import { useUserStore } from '@/stores/user'
 import type { BookItem } from '@/types/home'
+
+interface TocItem {
+  title: string
+  pageIndex: number
+  level: number
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -33,6 +40,10 @@ const zoom = ref(1.2)
 const bookHostWidth = ref('100%')
 /** destroy() 会删掉宿主节点，用 key 强制重建 */
 const flipHostKey = ref(0)
+const tocOpen = ref(false)
+const toc = ref<TocItem[]>([])
+const tocFromOutline = ref(false)
+const jumpPageInput = ref('')
 
 const pageFlip = shallowRef<InstanceType<typeof PageFlip> | null>(null)
 let saveTimer: number | undefined
@@ -119,12 +130,79 @@ async function fetchPdfWithFallback(detail: BookItem) {
   throw last || new Error('PDF 下载失败')
 }
 
+async function resolveOutlinePageIndex(pdf: PDFDocumentProxy, dest: unknown): Promise<number> {
+  try {
+    let explicit: unknown = dest
+    if (typeof dest === 'string') {
+      explicit = await pdf.getDestination(dest)
+    } else if (Array.isArray(dest) && dest.length === 1 && typeof dest[0] === 'string') {
+      explicit = await pdf.getDestination(dest[0])
+    }
+    if (!Array.isArray(explicit) || !explicit[0]) return 0
+    const pageIndex = await pdf.getPageIndex(explicit[0] as never)
+    return Math.max(0, Number(pageIndex) || 0)
+  } catch {
+    return 0
+  }
+}
+
+async function buildOutlineToc(pdf: PDFDocumentProxy): Promise<TocItem[]> {
+  const outline = await pdf.getOutline()
+  if (!outline || !outline.length) return []
+  const items: TocItem[] = []
+
+  async function walk(nodes: typeof outline, level: number) {
+    for (const node of nodes) {
+      if (destroyed) return
+      const rawTitle = String(node.title || '').replace(/\s+/g, ' ').trim()
+      if (rawTitle) {
+        let pageIdx = 0
+        if (node.dest != null) {
+          pageIdx = await resolveOutlinePageIndex(pdf, node.dest)
+        } else if (node.url) {
+          /* 外链跳过 */
+        }
+        items.push({ title: rawTitle.slice(0, 80), pageIndex: pageIdx, level })
+      }
+      if (node.items?.length) {
+        await walk(node.items as typeof outline, level + 1)
+      }
+    }
+  }
+
+  await walk(outline, 0)
+  return items
+}
+
+function buildPageToc(numPages: number): TocItem[] {
+  const items: TocItem[] = []
+  for (let i = 0; i < numPages; i++) {
+    items.push({ title: `第 ${i + 1} 页`, pageIndex: i, level: 0 })
+  }
+  return items
+}
+
 async function renderPdfPages(data: Uint8Array) {
   await ensurePdfWorker()
   const loadingTask = pdfjsLib.getDocument({ data })
   const pdf = await loadingTask.promise
   if (destroyed) return []
   pageCount.value = pdf.numPages
+
+  try {
+    const outlineItems = await buildOutlineToc(pdf)
+    if (outlineItems.length > 0) {
+      toc.value = outlineItems
+      tocFromOutline.value = true
+    } else {
+      toc.value = buildPageToc(pdf.numPages)
+      tocFromOutline.value = false
+    }
+  } catch {
+    toc.value = buildPageToc(pdf.numPages)
+    tocFromOutline.value = false
+  }
+
   const images: string[] = []
   // 按「单页大图」目标宽度渲染，保证缩放后仍清晰
   const targetCssW = singlePage.value ? 1100 : 900
@@ -290,10 +368,52 @@ function nextPage() {
   pageFlip.value?.flipNext()
 }
 
+function toggleToc() {
+  if (!flipReady.value && !hasPages.value) return
+  tocOpen.value = !tocOpen.value
+}
+
+function jumpToPage(index: number) {
+  if (!pageFlip.value || pageCount.value <= 0) return
+  const target = Math.max(0, Math.min(index, pageCount.value - 1))
+  try {
+    pageFlip.value.turnToPage(target)
+  } catch {
+    try {
+      pageFlip.value.flip(target)
+    } catch {
+      /* ignore */
+    }
+  }
+  pageIndex.value = target
+  persist(false)
+  tocOpen.value = false
+}
+
+function jumpToc(item: TocItem) {
+  jumpToPage(item.pageIndex)
+}
+
+function submitJumpPage() {
+  const n = Number.parseInt(String(jumpPageInput.value).trim(), 10)
+  if (!Number.isFinite(n) || n < 1) {
+    message.warning('请输入有效页码')
+    return
+  }
+  jumpToPage(n - 1)
+  jumpPageInput.value = ''
+}
+
 function onKey(e: KeyboardEvent) {
   if (e.key === 'ArrowLeft') prevPage()
   if (e.key === 'ArrowRight') nextPage()
-  if (e.key === 'Escape') goBack()
+  if (e.key === 'Escape') {
+    if (tocOpen.value) {
+      tocOpen.value = false
+      return
+    }
+    goBack()
+  }
 }
 
 async function openBook() {
@@ -304,6 +424,9 @@ async function openBook() {
   teardownFlip()
   pageImages.value = []
   pdfDataCache = null
+  toc.value = []
+  tocFromOutline.value = false
+  tocOpen.value = false
 
   try {
     const detail: BookItem = await bookApi.detail(bookId.value)
@@ -369,6 +492,10 @@ onBeforeUnmount(() => {
         <p v-if="pageLabel">{{ pageLabel }}</p>
       </div>
       <div class="ops">
+        <button type="button" class="icon-btn" :class="{ on: tocOpen }" :disabled="!hasPages" @click="toggleToc">
+          <UnorderedListOutlined />
+          目录
+        </button>
         <button type="button" class="icon-btn" :class="{ on: singlePage }" :disabled="!flipReady" @click="setSinglePage(true)">
           单页
         </button>
@@ -389,28 +516,63 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <div class="stage">
-      <div v-if="loading" class="loading">
-        <a-spin size="large" />
-        <p>{{ hint }}</p>
-        <div class="bar-track">
-          <i :style="{ width: `${progress}%` }" />
+    <div class="body">
+      <aside v-show="tocOpen" class="toc-panel">
+        <div class="toc-hd">
+          <strong>目录</strong>
+          <span class="toc-meta">{{ tocFromOutline ? '书签大纲' : '按页浏览' }}</span>
+          <button type="button" class="toc-close" @click="tocOpen = false">关闭</button>
         </div>
-      </div>
+        <form class="toc-jump" @submit.prevent="submitJumpPage">
+          <input
+            v-model="jumpPageInput"
+            type="number"
+            min="1"
+            :max="pageCount || undefined"
+            placeholder="跳转到页码"
+          />
+          <button type="submit">跳转</button>
+        </form>
+        <div class="toc-list">
+          <button
+            v-for="(item, idx) in toc"
+            :key="`${idx}-${item.pageIndex}-${item.title}`"
+            type="button"
+            class="toc-item"
+            :class="{ active: pageIndex === item.pageIndex }"
+            :style="{ paddingLeft: `${12 + item.level * 14}px` }"
+            @click="jumpToc(item)"
+          >
+            <span class="toc-title">{{ item.title }}</span>
+            <span class="toc-page">{{ item.pageIndex + 1 }}</span>
+          </button>
+          <p v-if="!toc.length" class="toc-empty">暂无目录</p>
+        </div>
+      </aside>
 
-      <div v-show="!loading && hasPages" class="book-wrap">
-        <div
-          :key="flipHostKey"
-          ref="bookHost"
-          class="flip-book"
-          :style="{ width: bookHostWidth }"
-        />
-        <p class="tip">默认单页放大阅读 · 可切换双页 · A+/A- 调节大小 · 拖拽书角 / ← → 翻页 · 内容超出时可向下滚动</p>
-      </div>
+      <div class="stage">
+        <div v-if="loading" class="loading">
+          <a-spin size="large" />
+          <p>{{ hint }}</p>
+          <div class="bar-track">
+            <i :style="{ width: `${progress}%` }" />
+          </div>
+        </div>
 
-      <div v-if="!loading && !hasPages" class="empty">
-        <p>{{ hint || '暂无法打开该图书' }}</p>
-        <button type="button" @click="goBack">返回书库</button>
+        <div v-show="!loading && hasPages" class="book-wrap">
+          <div
+            :key="flipHostKey"
+            ref="bookHost"
+            class="flip-book"
+            :style="{ width: bookHostWidth }"
+          />
+          <p class="tip">目录可跳转章节 · 默认单页放大 · 可切换双页 · A+/A- 调节大小 · 拖拽书角 / ← → 翻页</p>
+        </div>
+
+        <div v-if="!loading && !hasPages" class="empty">
+          <p>{{ hint || '暂无法打开该图书' }}</p>
+          <button type="button" @click="goBack">返回书库</button>
+        </div>
       </div>
     </div>
   </div>
@@ -459,6 +621,119 @@ onBeforeUnmount(() => {
   gap: 6px;
   flex-wrap: wrap;
 }
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.toc-panel {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.96);
+  border-right: 1px solid #e8eef5;
+  box-shadow: 8px 0 24px rgba(15, 23, 42, 0.06);
+}
+.toc-hd {
+  height: 48px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #eef2f7;
+  strong {
+    font-size: 15px;
+    color: #0f172a;
+  }
+}
+.toc-meta {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-right: auto;
+}
+.toc-close {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 13px;
+  &:hover {
+    color: #1677ff;
+  }
+}
+.toc-jump {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #eef2f7;
+  input {
+    flex: 1;
+    height: 34px;
+    border: 1px solid #dce6f2;
+    border-radius: 8px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  button {
+    height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #1677ff;
+    color: #fff;
+    cursor: pointer;
+    font-size: 13px;
+  }
+}
+.toc-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 0 16px;
+}
+.toc-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: #334155;
+  &:hover {
+    background: #f1f7ff;
+  }
+  &.active {
+    background: #eaf3ff;
+    color: #1677ff;
+    .toc-page {
+      color: #1677ff;
+    }
+  }
+}
+.toc-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.toc-page {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 1px;
+}
+.toc-empty {
+  margin: 24px 12px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 13px;
+}
 .icon-btn {
   height: 36px;
   padding: 0 10px;
@@ -495,6 +770,7 @@ onBeforeUnmount(() => {
 }
 .stage {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
@@ -571,6 +847,14 @@ onBeforeUnmount(() => {
   .ops .icon-btn span,
   .icon-btn span {
     display: none;
+  }
+  .toc-panel {
+    position: absolute;
+    left: 0;
+    top: 64px;
+    bottom: 0;
+    z-index: 20;
+    width: min(86vw, 320px);
   }
 }
 </style>
