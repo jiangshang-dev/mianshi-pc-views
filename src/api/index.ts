@@ -20,14 +20,27 @@ import type {
   MallProduct,
   MemberMe,
   MemberPlan,
+  PanLink,
+  PanLinkInput,
+  PanLinkUnlock,
   PcMemberOrder,
   FavoriteQuestion,
   PageResult,
   PointsMe,
   QuestionItem,
   ResumeInfo,
+  NavGroup,
   TodayStudy,
   UserInfo,
+  VideoItem,
+  VideoComment,
+  VideoCommentVoteResult,
+  VideoVoteResult,
+  VideoToggleResult,
+  SpaceMemberPlan,
+  SpaceMemberSetting,
+  EarningMe,
+  WalletMe,
 } from '@/types/models'
 import type { BookItem } from '@/types/home'
 
@@ -82,11 +95,12 @@ export const blogApi = {
   comments: (id: string) => get<BlogComment[]>(`/api/blog/articles/${id}/comments`),
   postComment: (id: string, content: string, parentId = '') =>
     post<BlogComment>(`/api/blog/articles/${id}/comments`, { content, parentId }),
-  submit: (payload: Partial<BlogArticle> & { categoryId: string; title: string; content: string }) =>
+  submit: (payload: Omit<Partial<BlogArticle>, 'panLinks'> & { categoryId: string; title: string; content: string; panLinks?: PanLinkInput[] }) =>
     post<BlogArticle>('/api/blog/articles', payload),
   mine: (pageNo = 1, pageSize = 10) => get<PageResult<BlogArticle>>('/api/blog/mine', { pageNo, pageSize }),
   mineDetail: (id: string) => get<BlogArticle>(`/api/blog/mine/${id}`),
   deleteOwn: (id: string) => post<string>(`/api/blog/articles/${id}/delete`),
+  unlock: (id: string) => post<BlogArticle>(`/api/blog/articles/${id}/unlock`),
 }
 
 export const forumApi = {
@@ -94,7 +108,7 @@ export const forumApi = {
   posts: (params: { categoryId?: string; pageNo?: number; pageSize?: number; sort?: string; keyword?: string }) =>
     get<PageResult<ForumPost>>('/api/forum/posts', params),
   detail: (id: string) => get<ForumPost>(`/api/forum/posts/${id}`),
-  create: (payload: { categoryId: string; title: string; content: string; images?: string[] }) =>
+  create: (payload: { categoryId: string; title: string; content: string; images?: string[]; panLinks?: PanLinkInput[] }) =>
     post<ForumPost>('/api/forum/posts', payload),
   reply: (payload: { postId: string; parentId?: string; content: string }) =>
     post<ForumReply>('/api/forum/replies', payload),
@@ -113,6 +127,57 @@ export const contentReportApi = {
     reportType: string
     content?: string
   }) => post<string>('/api/content-reports', payload),
+}
+
+export const videoApi = {
+  list: (params: { spaceId?: string; pageNo?: number; pageSize?: number; sort?: string } = {}) =>
+    get<PageResult<VideoItem>>('/api/videos', params),
+  detail: (id: string) => get<VideoItem>(`/api/videos/${id}`),
+  submit: (payload: {
+    title: string
+    tags?: string[]
+    summary?: string
+    coverUrl?: string
+    videoUrl: string
+    objectKey?: string
+    storageType?: string
+    durationSec?: number
+    accessType?: string
+    showLikeDislike?: number
+  }) => post<VideoItem>('/api/videos/submit', payload),
+  vote: (id: string, vote: number) => post<VideoVoteResult>(`/api/videos/${id}/vote`, { vote }),
+  favorite: (id: string) => post<VideoToggleResult>(`/api/videos/${id}/favorite`),
+  follow: (id: string) => post<VideoToggleResult>(`/api/videos/${id}/follow`),
+  comments: (id: string) => get<VideoComment[]>(`/api/videos/${id}/comments`),
+  postComment: (id: string, content: string, parentId = '') =>
+    post<VideoComment>(`/api/videos/${id}/comments`, { content, parentId }),
+  voteComment: (commentId: string, vote: number) =>
+    post<VideoCommentVoteResult>('/api/videos/comments/vote', { commentId, vote }),
+  deleteComment: (id: string) => post<string>(`/api/videos/comments/${id}/delete`),
+}
+
+export const spaceApi = {
+  memberPlans: () => get<SpaceMemberSetting>('/api/space/member/plans'),
+  saveMemberPlan: (payload: Partial<SpaceMemberPlan> & { name: string; durationDays: number; priceFen: number }) =>
+    post<SpaceMemberSetting>('/api/space/member/plans', payload),
+  deleteMemberPlan: (id: string) => post<SpaceMemberSetting>(`/api/space/member/plans/${id}/delete`),
+  setMemberEnabled: (enabled: number) => post<SpaceMemberSetting>('/api/space/member/enable', { enabled }),
+}
+
+export const navApi = {
+  groups: () => get<NavGroup[]>('/api/nav/groups'),
+}
+
+export const walletApi = {
+  me: () => get<WalletMe>('/api/wallet/me'),
+  withdraw: (payload: { amountFen: number; accountName: string; accountNo: string }) =>
+    post<{ id: string; amountFen: number }>('/api/wallet/withdraw', payload),
+  earnings: (pageNo = 1, pageSize = 20) => get<EarningMe>('/api/earnings/me', { pageNo, pageSize }),
+}
+
+export const panLinkApi = {
+  list: (contentType: string, contentId: string) => get<PanLink[]>(`/api/pan-links/${contentType}/${contentId}`),
+  unlock: (resourceId: string) => post<PanLinkUnlock>(`/api/pan-links/${resourceId}/unlock`),
 }
 
 export const mallApi = {

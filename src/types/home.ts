@@ -3,7 +3,7 @@ export interface HomeQuickEntry {
   title: string
   desc: string
   to: string
-  tone: 'blue' | 'green' | 'orange' | 'pink' | 'yellow'
+  tone: 'blue' | 'green' | 'orange' | 'pink' | 'yellow' | 'purple'
 }
 
 export interface HomeTechCategory {

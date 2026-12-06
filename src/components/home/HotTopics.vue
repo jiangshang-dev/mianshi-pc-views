@@ -54,21 +54,21 @@ function openTopic(item: HomeTopicItem) {
 <style scoped>
 .panel {
   background: #fff;
-  border-radius: 18px;
-  padding: 22px;
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+  border: 1px solid #e6ebf2;
+  border-radius: 8px;
+  padding: 18px 20px;
 }
 .hd {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
-  color: #0f172a;
+  color: #14213d;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -76,15 +76,15 @@ h2 {
 .more {
   border: 0;
   background: transparent;
-  color: #64748b;
+  color: #8492a6;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 .more:hover {
-  color: #1677ff;
+  color: #1e80ff;
 }
 .list {
   display: flex;
@@ -96,16 +96,16 @@ h2 {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 0;
+  padding: 10px 0;
   cursor: pointer;
   text-align: left;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f0f3f8;
 }
 .row:last-child {
   border-bottom: 0;
 }
 .row:hover .title {
-  color: #1677ff;
+  color: #1e80ff;
 }
 .rank {
   width: 22px;

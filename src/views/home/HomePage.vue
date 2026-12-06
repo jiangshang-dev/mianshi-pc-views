@@ -7,6 +7,7 @@ import FeaturedBooks from '@/components/home/FeaturedBooks.vue'
 import HotTopics from '@/components/home/HotTopics.vue'
 import PointsRanking from '@/components/home/PointsRanking.vue'
 import HomeBanner from '@/components/home/HomeBanner.vue'
+import NavSection from '@/components/home/NavSection.vue'
 import { bookApi, forumApi, questionApi } from '@/api'
 import { countText } from '@/utils/format'
 import type { HomeBookItem, HomeTechCategory, HomeTopicItem } from '@/types/home'
@@ -86,6 +87,7 @@ onMounted(async () => {
     <HomeHero />
     <div class="page-wrap body">
       <QuickEntry />
+      <NavSection />
       <div class="main">
         <div class="left">
           <TechCategory :items="categories" />
@@ -103,31 +105,31 @@ onMounted(async () => {
 
 <style scoped>
 .home {
-  background: #f5f8fc;
+  background: #f3f5f8;
   padding-bottom: 40px;
 }
 .body {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding-top: 20px;
+  gap: 16px;
+  padding-top: 16px;
 }
 .main {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) 380px;
-  gap: 20px;
+  grid-template-columns: minmax(0, 2fr) 340px;
+  gap: 16px;
   align-items: start;
 }
 .left,
 .right {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   min-width: 0;
 }
 @media (max-width: 1200px) {
   .main {
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: minmax(0, 1fr) 310px;
   }
 }
 @media (max-width: 1000px) {

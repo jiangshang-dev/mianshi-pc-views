@@ -9,6 +9,7 @@ import {
   StarOutlined,
 } from '@ant-design/icons-vue'
 import MarkdownView from '@/components/MarkdownView.vue'
+import PanLinkList from '@/components/common/PanLinkList.vue'
 import BlogCommentItem from '@/components/blog/BlogCommentItem.vue'
 import { blogApi } from '@/api'
 import { useUserStore } from '@/stores/user'
@@ -26,6 +27,7 @@ const replyTo = ref<BlogComment | null>(null)
 const sending = ref(false)
 const replySending = ref(false)
 const previewMode = ref(false)
+const unlocking = ref(false)
 const id = computed(() => String(route.params.id))
 const wantPreview = computed(() => String(route.query.preview || '') === '1')
 
@@ -120,6 +122,19 @@ async function toggle(kind: 'like' | 'favorite') {
   }
 }
 
+async function unlockArticle() {
+  if (!ensureLogin()) return
+  unlocking.value = true
+  try {
+    article.value = await blogApi.unlock(id.value)
+    message.success('解锁成功，已展示全文')
+  } catch (e) {
+    message.error((e as Error).message)
+  } finally {
+    unlocking.value = false
+  }
+}
+
 function setReplyTarget(item: BlogComment) {
   if (!ensureLogin()) return
   replyTo.value = item
@@ -200,6 +215,21 @@ watch(() => [route.params.id, route.query.preview], () => void load(), { immedia
           </template>
         </a-alert>
 
+        <a-alert
+          v-if="article.payLocked"
+          type="warning"
+          show-icon
+          message="付费专栏"
+          :description="`本文为付费内容，使用 ${article.payPoints || 0} 积分解锁后可阅读全文。`"
+          style="margin-bottom: 16px"
+        >
+          <template #action>
+            <a-button size="small" type="primary" :loading="unlocking" @click="unlockArticle">
+              积分解锁
+            </a-button>
+          </template>
+        </a-alert>
+
         <img v-if="article.coverUrl" class="cover" :src="fileUrl(article.coverUrl)" alt="" />
         <div class="tags">
           <a-tag v-if="article.categoryName">{{ article.categoryName }}</a-tag>
@@ -212,6 +242,7 @@ watch(() => [route.params.id, route.query.preview], () => void load(), { immedia
           <template v-if="!isOwnerPreview"> · 阅读 {{ countText(article.viewCount) }}</template>
         </div>
         <MarkdownView :content="article.content" />
+        <PanLinkList v-if="!isOwnerPreview" :links="article.panLinks || []" />
 
         <template v-if="!isOwnerPreview">
           <div class="ops">

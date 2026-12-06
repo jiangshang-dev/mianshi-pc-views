@@ -4,7 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { MdEditor } from 'md-editor-v3'
 import { blogApi, uploadFile } from '@/api'
-import type { BlogCategory } from '@/types/models'
+import PanLinkEditor from '@/components/common/PanLinkEditor.vue'
+import type { BlogCategory, PanLinkInput } from '@/types/models'
 import { fileUrl } from '@/utils/format'
 
 const route = useRoute()
@@ -12,6 +13,8 @@ const router = useRouter()
 const cats = ref<BlogCategory[]>([])
 const submitting = ref(false)
 const loading = ref(false)
+const panTouched = ref(false)
+const existingPanCount = ref(0)
 const form = reactive({
   id: '',
   categoryId: '',
@@ -19,6 +22,9 @@ const form = reactive({
   summary: '',
   coverUrl: '',
   content: '',
+  accessType: 'FREE',
+  payPoints: 10,
+  panLinks: [] as PanLinkInput[],
 })
 
 const coverPreview = computed(() => fileUrl(form.coverUrl))
@@ -37,7 +43,10 @@ onMounted(async () => {
         summary: mine.summary || '',
         coverUrl: mine.coverUrl || '',
         content: mine.content || '',
+        accessType: mine.accessType || 'FREE',
+        payPoints: mine.payPoints || 10,
       })
+      existingPanCount.value = mine.panLinks?.length || 0
     }
   } catch (e) {
     message.error((e as Error).message || '加载失败')
@@ -70,6 +79,9 @@ async function submit() {
   if (!form.title.trim()) return message.warning('请填写标题')
   if (!form.categoryId) return message.warning('请选择分类')
   if (form.content.trim().length < 20) return message.warning('正文至少 20 字')
+  if (form.accessType === 'PAID' && (!form.payPoints || form.payPoints <= 0)) {
+    return message.warning('请设置付费阅读所需积分')
+  }
   submitting.value = true
   try {
     await blogApi.submit({
@@ -79,6 +91,9 @@ async function submit() {
       summary: form.summary.trim(),
       coverUrl: form.coverUrl,
       content: form.content,
+      accessType: form.accessType,
+      payPoints: form.accessType === 'PAID' ? form.payPoints : 0,
+      panLinks: panTouched.value ? form.panLinks : undefined,
     })
     message.success('已提交，等待人工审核。通过后会在 App 和网站展示')
     router.push('/profile')
@@ -144,6 +159,36 @@ async function submit() {
             <div v-if="coverPreview" class="cover-preview" :style="{ backgroundImage: `url(${coverPreview})` }" />
           </a-form-item>
 
+          <a-form-item label="阅读权限">
+            <div class="access-row">
+              <a-radio-group v-model:value="form.accessType">
+                <a-radio value="FREE">免费</a-radio>
+                <a-radio value="PLATFORM_VIP">平台会员</a-radio>
+                <a-radio value="PAID">收费（积分）</a-radio>
+              </a-radio-group>
+              <div v-if="form.accessType === 'PAID'" class="points-input">
+                <span>解锁需</span>
+                <a-input-number v-model:value="form.payPoints" :min="1" :max="100000" style="width: 110px" />
+                <span>积分</span>
+              </div>
+            </div>
+            <div class="access-tip">
+              免费：所有人可读；平台会员：需开通平台会员；收费：读者用积分解锁全文。
+            </div>
+          </a-form-item>
+
+          <a-form-item label="网盘资源（选填）">
+            <div v-if="existingPanCount && !panTouched" class="pan-existing">
+              <span>已配置 {{ existingPanCount }} 个网盘链接，重新配置会覆盖原有链接。</span>
+              <a-button size="small" @click="panTouched = true">重新配置</a-button>
+            </div>
+            <PanLinkEditor
+              v-else
+              v-model="form.panLinks"
+              @update:model-value="panTouched = true"
+            />
+          </a-form-item>
+
           <a-form-item label="正文（Markdown）" required>
             <MdEditor
               v-model="form.content"
@@ -173,6 +218,9 @@ async function submit() {
   padding: 24px 28px 36px;
   margin: 24px 0 40px;
 }
+.access-row { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.points-input { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5a6b82; }
+.access-tip { margin-top: 6px; font-size: 12px; color: #94a3b8; }
 .hd {
   display: flex;
   align-items: flex-start;
@@ -208,6 +256,13 @@ async function submit() {
   border-radius: 12px;
   background: #f1f5f9 center/cover no-repeat;
   border: 1px solid #e8eef5;
+}
+.pan-existing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #64748b;
+  font-size: 13px;
 }
 .ft {
   display: flex;

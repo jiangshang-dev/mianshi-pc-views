@@ -104,6 +104,40 @@ const router = createRouter({
           component: () => import('@/views/forum/ForumDetailPage.vue'),
           meta: { title: '帖子详情', description: '查看论坛帖子详情与回复讨论。' },
         },
+        {
+          path: 'forum/publish',
+          name: 'forum-publish',
+          component: () => import('@/views/forum/ForumPublishPage.vue'),
+          meta: { title: '发布帖子', auth: true, noindex: true },
+        },
+        {
+          path: 'video',
+          name: 'video-home',
+          component: () => import('@/views/video/VideoPage.vue'),
+          meta: {
+            title: '视频',
+            motto: '看视频，学技术，涨经验！',
+            description: '程序员技术视频：面试实战、技术分享与 UP 主投稿。',
+          },
+        },
+        {
+          path: 'video/upload',
+          name: 'video-upload',
+          component: () => import('@/views/video/VideoUploadPage.vue'),
+          meta: { title: '上传视频', auth: true, noindex: true },
+        },
+        {
+          path: 'video/:id',
+          name: 'video-detail',
+          component: () => import('@/views/video/VideoDetailPage.vue'),
+          meta: { title: '视频详情', description: '观看码上 Offer 技术视频。' },
+        },
+        {
+          path: 'space/member',
+          name: 'space-member',
+          component: () => import('@/views/space/SpaceMemberPage.vue'),
+          meta: { title: '空间会员设置', auth: true, noindex: true },
+        },
 
         {
           path: 'mall',
@@ -174,6 +208,18 @@ const router = createRouter({
           name: 'profile',
           component: () => import('@/views/user/UserCenterPage.vue'),
           meta: { title: '个人中心', auth: true, noindex: true },
+        },
+        {
+          path: 'profile/wallet',
+          name: 'profile-wallet',
+          component: () => import('@/views/user/WalletPage.vue'),
+          meta: { title: '我的钱包', auth: true, noindex: true },
+        },
+        {
+          path: 'profile/earnings',
+          name: 'profile-earnings',
+          component: () => import('@/views/user/EarningsPage.vue'),
+          meta: { title: '创作收益', auth: true, noindex: true },
         },
         {
           path: 'favorites',

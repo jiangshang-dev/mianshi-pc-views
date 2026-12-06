@@ -118,6 +118,42 @@ onMounted(load)
       </div>
     </div>
 
+    <div class="ms-card block assets">
+      <div class="hd"><h3>资产与权益</h3></div>
+      <div class="asset-grid">
+        <button type="button" class="asset" @click="router.push('/member')">
+          <span class="ico">👑</span>
+          <b>我的会员</b>
+          <em>{{ userStore.member?.member ? '已开通' : '开通平台会员' }}</em>
+        </button>
+        <button type="button" class="asset" @click="router.push('/space/member')">
+          <span class="ico">💎</span>
+          <b>空间会员定价</b>
+          <em>设置专属会员价格</em>
+        </button>
+        <button type="button" class="asset" @click="router.push('/video/upload')">
+          <span class="ico">🎬</span>
+          <b>上传视频</b>
+          <em>投稿自己的视频</em>
+        </button>
+        <button type="button" class="asset" @click="router.push('/profile/wallet')">
+          <span class="ico">💰</span>
+          <b>我的钱包</b>
+          <em>余额、流水与提现</em>
+        </button>
+        <button type="button" class="asset" @click="router.push('/profile/earnings')">
+          <span class="ico">📈</span>
+          <b>创作收益</b>
+          <em>分成、奖励与结算</em>
+        </button>
+        <button type="button" class="asset" @click="router.push('/mall/orders')">
+          <span class="ico">🛍️</span>
+          <b>商城订单</b>
+          <em>积分兑换记录</em>
+        </button>
+      </div>
+    </div>
+
     <div class="ms-card block">
       <div class="hd">
         <h3>我的专栏</h3>
@@ -220,4 +256,28 @@ onMounted(load)
 }
 .fav { padding: 10px 0; border-bottom: 1px solid #f3f4f6; cursor: pointer; }
 .empty { color: #9ca3af; padding: 12px 0; }
+.asset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.asset {
+  border: 1px solid #eef2f7;
+  background: #fafcff;
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  cursor: pointer;
+  text-align: left;
+}
+.asset:hover { border-color: #cfe2ff; background: #f4f9ff; }
+.asset .ico { font-size: 20px; }
+.asset b { font-size: 14px; color: #1f2d3d; }
+.asset em { font-style: normal; font-size: 12px; color: #94a3b8; }
+@media (max-width: 900px) {
+  .asset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 </style>

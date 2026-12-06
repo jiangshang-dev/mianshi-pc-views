@@ -16,5 +16,6 @@ export const homeQuickEntries: HomeQuickEntry[] = [
   { key: 'books', title: '技术图书', desc: '经典技术书籍', to: '/book', tone: 'green' },
   { key: 'blog', title: '精选专栏', desc: '优质技术文章', to: '/column', tone: 'orange' },
   { key: 'forum', title: '广场论坛', desc: '技术交流与分享', to: '/forum', tone: 'pink' },
+  { key: 'video', title: '技术视频', desc: '面试与技术分享', to: '/video', tone: 'purple' },
   { key: 'mall', title: '积分商城', desc: '积分兑换好礼', to: '/mall', tone: 'yellow' },
 ]

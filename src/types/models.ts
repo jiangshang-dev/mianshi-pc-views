@@ -100,6 +100,10 @@ export interface BlogArticle {
   rejectReason?: string
   vipOnly?: boolean
   vipLocked?: boolean
+  accessType?: string
+  payPoints?: number
+  payLocked?: boolean
+  unlocked?: boolean
   liked?: boolean
   favored?: boolean
   recommend?: boolean
@@ -109,6 +113,190 @@ export interface BlogArticle {
   favoriteCount?: number
   readPoints?: number
   publishTime?: string
+  panLinks?: PanLink[]
+}
+
+export interface PanLink {
+  resourceId: string
+  panType?: string
+  accessType?: string
+}
+
+export interface PanLinkInput {
+  panType: string
+  url: string
+  code?: string
+  accessType: string
+}
+
+export interface PanLinkUnlock {
+  resourceId: string
+  panType?: string
+  accessType?: string
+  url: string
+  code?: string
+}
+
+export interface VideoItem {
+  id: string
+  spaceId?: string
+  title: string
+  tags?: string[]
+  summary?: string
+  coverUrl?: string
+  durationSec?: number
+  accessType?: string
+  viewCount?: number
+  likeCount?: number
+  dislikeCount?: number
+  /** 1 展示点赞点踩数，0 隐藏 */
+  showLikeDislike?: number
+  /** 当前用户投票：1 赞、-1 踩、0 未投 */
+  myVote?: number
+  commentCount?: number
+  userId?: number
+  nickname?: string
+  avatar?: string
+  videoUrl?: string
+  favoriteCount?: number
+  favorited?: boolean
+  followed?: boolean
+  authorFollowerCount?: number
+  publishTime?: string
+}
+
+export interface VideoComment {
+  id: string
+  videoId?: string
+  userId?: number
+  nickname?: string
+  avatar?: string
+  parentId?: string
+  rootId?: string
+  replyToNickname?: string
+  content?: string
+  createTime?: string
+  likeCount?: number
+  dislikeCount?: number
+  myVote?: number
+  replyCount?: number
+  mine?: boolean
+  replies?: VideoComment[]
+}
+
+export interface VideoVoteResult {
+  videoId?: string
+  likeCount: number
+  dislikeCount: number
+  myVote: number
+}
+
+export interface VideoCommentVoteResult {
+  commentId: string
+  likeCount: number
+  dislikeCount: number
+  myVote: number
+}
+
+export interface VideoToggleResult {
+  on: boolean
+  count: number
+  followerCount?: number
+}
+
+export interface VideoUploadResult {
+  id: string
+  title: string
+}
+
+export interface SpaceMemberPlan {
+  id: string
+  name: string
+  subtitle?: string
+  durationDays: number
+  priceFen: number
+  originalPriceFen?: number
+  benefits?: string
+  sortNo?: number
+  status?: number
+}
+
+export interface SpaceMemberSetting {
+  spaceId: string
+  spaceName: string
+  memberEnabled: number
+  plans: SpaceMemberPlan[]
+}
+
+export interface ChunkUploadResult {
+  fileUrl: string
+  objectKey: string
+  fileName: string
+  fileSize: number
+}
+
+export interface NavSite {
+  id: string
+  categoryId: string
+  name: string
+  url: string
+  icon?: string
+  description?: string
+  sortNo?: number
+}
+
+export interface NavGroup {
+  id: string
+  name: string
+  icon?: string
+  sites: NavSite[]
+}
+
+export interface WalletLedgerRow {
+  change_type: string
+  amount_fen: number
+  balance_fen: number
+  remark?: string
+  create_time?: string
+}
+
+export interface WithdrawRow {
+  id: string
+  amount_fen: number
+  actual_fen: number
+  account_type?: string
+  account_name?: string
+  status: number
+  create_time?: string
+}
+
+export interface WalletMe {
+  availableFen: number
+  pendingFen: number
+  frozenFen: number
+  totalIncomeFen: number
+  totalWithdrawFen: number
+  ledger: WalletLedgerRow[]
+  withdraws: WithdrawRow[]
+}
+
+export interface EarningRow {
+  source_type: string
+  biz_type: string
+  order_id?: string
+  gross_fen: number
+  platform_fee_fen: number
+  net_fen: number
+  status: string
+  remark?: string
+  create_time?: string
+}
+
+export interface EarningMe {
+  records: EarningRow[]
+  total: number
+  pendingFen: number
+  settledFen: number
 }
 
 export interface BlogComment {
@@ -165,6 +353,7 @@ export interface ForumPost {
   createTime?: string
   ipAddress?: string
   replies?: ForumReply[]
+  panLinks?: PanLink[]
 }
 
 export interface ForumReply {

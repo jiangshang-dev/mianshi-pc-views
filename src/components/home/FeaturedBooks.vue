@@ -47,36 +47,36 @@ function openBook(item: HomeBookItem) {
 <style scoped>
 .panel {
   background: #fff;
-  border-radius: 18px;
-  padding: 24px;
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+  border: 1px solid #e6ebf2;
+  border-radius: 8px;
+  padding: 18px 20px;
 }
 .hd {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
-  color: #0f172a;
+  color: #14213d;
 }
 .more {
   border: 0;
   background: transparent;
-  color: #64748b;
+  color: #8492a6;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
 }
 .more:hover {
-  color: #1677ff;
+  color: #1e80ff;
 }
 .grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
+  gap: 14px;
 }
 .book {
   border: 0;
@@ -84,22 +84,22 @@ h2 {
   padding: 0;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.25s ease;
+  transition: transform 0.18s ease;
 }
 .book:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
 }
 .cover {
-  width: 120px;
-  height: 160px;
-  border-radius: 8px;
+  width: 112px;
+  height: 150px;
+  border-radius: 4px;
   overflow: hidden;
-  background: linear-gradient(160deg, #dbeafe, #eff6ff);
+  background: linear-gradient(160deg, #eaf3ff, #f7fbff);
   display: grid;
   place-items: center;
-  color: #1677ff;
+  color: #1e80ff;
   font-weight: 700;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  border: 1px solid #e6ebf2;
 }
 .cover img {
   width: 100%;

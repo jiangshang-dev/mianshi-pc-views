@@ -20,42 +20,40 @@ function start() {
 
 <style scoped>
 .banner {
-  height: 120px;
-  border-radius: 20px;
-  background: linear-gradient(90deg, #1677ff, #4fa8ff);
-  padding: 0 36px;
+  height: 96px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #1e80ff, #4b9bff);
+  padding: 0 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  box-shadow: 0 8px 28px rgba(22, 119, 255, 0.25);
 }
 .txt h2 {
   margin: 0;
   color: #fff;
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 700;
 }
 .txt p {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   color: rgba(255, 255, 255, 0.9);
-  font-size: 14px;
+  font-size: 13px;
 }
 button {
-  width: 130px;
-  height: 44px;
+  width: 112px;
+  height: 38px;
   border: 0;
-  border-radius: 22px;
+  border-radius: 6px;
   background: #fff;
-  color: #1677ff;
-  font-size: 15px;
+  color: #1e80ff;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
 }
 button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+  background: #eef6ff;
 }
 @media (max-width: 720px) {
   .banner {

@@ -6,6 +6,7 @@ import {
   ReadOutlined,
   CommentOutlined,
   ProfileOutlined,
+  VideoCameraOutlined,
 } from '@ant-design/icons-vue'
 import type { HomeQuickEntry } from '@/types/home'
 import { homeQuickEntries } from '@/constants/home'
@@ -17,6 +18,7 @@ const iconMap = {
   books: BookOutlined,
   blog: ReadOutlined,
   forum: CommentOutlined,
+  video: VideoCameraOutlined,
   mall: GiftOutlined,
 } as const
 
@@ -49,34 +51,33 @@ function onClick(item: HomeQuickEntry) {
 <style scoped>
 .quick {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 18px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
 }
 .card {
-  height: 100px;
-  border: 0;
+  height: 84px;
+  border: 1px solid #e6ebf2;
   background: #fff;
-  border-radius: 16px;
-  padding: 20px;
+  border-radius: 8px;
+  padding: 16px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition: border-color 0.18s ease, background 0.18s ease;
 }
 .card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  border-color: #cfe2ff;
+  background: #f8fbff;
 }
 .ico {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
-  font-size: 22px;
+  font-size: 20px;
   flex-shrink: 0;
 }
 .txt {
@@ -113,6 +114,10 @@ function onClick(item: HomeQuickEntry) {
 .yellow .ico {
   background: #fff7df;
   color: #d97706;
+}
+.purple .ico {
+  background: #f1eaff;
+  color: #7c3aed;
 }
 @media (max-width: 1000px) {
   .quick {

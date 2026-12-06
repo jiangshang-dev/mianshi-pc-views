@@ -18,6 +18,19 @@ const recommend = ref<UiBook[]>([])
 const latest = ref<UiBook[]>([])
 const list = ref<UiBook[]>([])
 const loading = ref(false)
+const listAnchor = ref<HTMLElement | null>(null)
+
+const showOverview = computed(() => activeCat.value === 'all' && !keyword.value.trim())
+const activeCatName = computed(
+  () => categories.value.find((c) => c.id === activeCat.value)?.name || '全部图书',
+)
+
+function selectCat(id: string) {
+  activeCat.value = id
+  requestAnimationFrame(() => {
+    listAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
 
 function toUi(b: ApiBook): UiBook {
   return {
@@ -98,16 +111,22 @@ const gridItems = computed(() => list.value)
     </PageHero>
 
     <div class="page-wrap body">
-      <BookCategory :items="categories" :active-id="activeCat" @select="activeCat = $event" />
-      <div class="block">
-        <RecommendBooks title="推荐图书" :items="recommend" more-to="/book" />
-      </div>
-      <div class="block">
-        <RecommendBooks title="最新上架" :items="latest" more-to="/book" />
-      </div>
-      <div class="block">
-        <h2 class="list-title">图书列表</h2>
+      <BookCategory :items="categories" :active-id="activeCat" @select="selectCat" />
+      <template v-if="showOverview">
+        <div class="block">
+          <RecommendBooks title="推荐图书" :items="recommend" more-to="/book" />
+        </div>
+        <div class="block">
+          <RecommendBooks title="最新上架" :items="latest" more-to="/book" />
+        </div>
+      </template>
+      <div ref="listAnchor" class="block list-block">
+        <h2 class="list-title">
+          {{ activeCatName }}
+          <em v-if="!loading">共 {{ list.length }} 本</em>
+        </h2>
         <p v-if="loading" class="tip">加载中...</p>
+        <p v-else-if="!list.length" class="empty">该分类下暂无图书，换个分类看看</p>
         <BookGrid v-model:sort="sort" :items="gridItems" />
       </div>
     </div>
@@ -117,8 +136,32 @@ const gridItems = computed(() => list.value)
 <style scoped lang="scss">
 .body { padding: 8px 0 40px; }
 .block { margin-top: 28px; }
-.list-title { margin: 0 0 12px; font-size: 20px; color: #0f172a; }
+.list-block { scroll-margin-top: 90px; }
+.list-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  color: #0f172a;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.list-title em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 400;
+  color: #94a3b8;
+}
 .tip { color: #94a3b8; font-size: 13px; }
+.empty {
+  margin: 24px 0;
+  padding: 32px 0;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 14px;
+  background: #fff;
+  border: 1px dashed #e2e8f0;
+  border-radius: 8px;
+}
 .illu { width: 180px; height: 140px; position: relative; }
 .books .b {
   position: absolute; bottom: 18px; width: 42px; height: 110px; border-radius: 6px 8px 4px 4px;

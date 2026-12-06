@@ -96,10 +96,13 @@ function onSearch(q: string) {
 
 function goPublish() {
   if (!userStore.loggedIn) {
-    router.push({ path: '/login', query: { redirect: '/forum' } })
+    router.push({ path: '/login', query: { redirect: '/forum/publish' } })
     return
   }
-  message.info('请在广场中选择板块后发布，或前往 App 发布')
+  router.push({
+    path: '/forum/publish',
+    query: boardId.value !== 'all' ? { categoryId: boardId.value } : undefined,
+  })
 }
 
 function onFollow(id: string) {

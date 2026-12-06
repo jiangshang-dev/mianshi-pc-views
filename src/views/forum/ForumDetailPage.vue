@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import { LikeFilled, LikeOutlined } from '@ant-design/icons-vue'
 import MarkdownView from '@/components/MarkdownView.vue'
+import PanLinkList from '@/components/common/PanLinkList.vue'
 import ForumReplyBlock from '@/components/forum/ForumReplyBlock.vue'
 import ContentReportModal from '@/components/forum/ContentReportModal.vue'
 import { forumApi } from '@/api'
@@ -181,6 +182,7 @@ onMounted(load)
       </div>
 
       <MarkdownView :content="post.content || ''" />
+      <PanLinkList :links="post.panLinks || []" />
 
       <div v-if="post.images?.length" class="imgs" :class="`imgs-${Math.min(post.images.length, 3)}`">
         <a-image

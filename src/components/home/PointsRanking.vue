@@ -45,18 +45,18 @@ const list = computed(() => {
 <style scoped>
 .panel {
   background: #fff;
-  border-radius: 18px;
-  padding: 22px;
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+  border: 1px solid #e6ebf2;
+  border-radius: 8px;
+  padding: 18px 20px;
 }
 .hd {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
-  color: #0f172a;
+  color: #14213d;
   display: flex;
   align-items: center;
   gap: 6px;

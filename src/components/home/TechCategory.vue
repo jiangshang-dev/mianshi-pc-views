@@ -48,64 +48,62 @@ function openItem(item: HomeTechCategory) {
 <style scoped>
 .panel {
   background: #fff;
-  border-radius: 18px;
-  padding: 24px;
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+  border: 1px solid #e6ebf2;
+  border-radius: 8px;
+  padding: 18px 20px;
 }
 .hd {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
-  color: #0f172a;
+  color: #14213d;
 }
 .more {
   border: 0;
   background: transparent;
-  color: #64748b;
+  color: #8492a6;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
 }
 .more:hover {
-  color: #1677ff;
+  color: #1e80ff;
 }
 .grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
+  gap: 10px;
 }
 .cell {
-  height: 78px;
+  height: 68px;
   border: 1px solid #eef2f7;
-  background: #f8fafc;
-  border-radius: 14px;
-  padding: 0 14px;
+  background: #fafcff;
+  border-radius: 6px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   cursor: pointer;
   text-align: left;
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: border-color 0.18s ease, background 0.18s ease;
 }
 .cell:hover {
-  transform: translateY(-3px);
-  border-color: #dbeafe;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-  background: #fff;
+  border-color: #cfe2ff;
+  background: #f4f9ff;
 }
 .ico {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
   background: #fff;
   display: grid;
   place-items: center;
-  font-size: 20px;
+  font-size: 17px;
   flex-shrink: 0;
 }
 .meta {
