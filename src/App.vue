@@ -3,6 +3,7 @@ import { App as AApp, ConfigProvider } from 'ant-design-vue'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
+import SiteThemeEffects from '@/components/common/SiteThemeEffects.vue'
 
 dayjs.locale('zh-cn')
 
@@ -25,6 +26,7 @@ const theme = {
 <template>
   <ConfigProvider :locale="zhCN" :theme="theme">
     <AApp>
+      <SiteThemeEffects />
       <router-view />
     </AApp>
   </ConfigProvider>

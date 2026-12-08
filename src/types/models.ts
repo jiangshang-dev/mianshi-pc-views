@@ -235,6 +235,22 @@ export interface ChunkUploadResult {
   fileSize: number
 }
 
+export interface SiteThemeMusic {
+  url: string
+  title?: string
+  artist?: string
+  cover?: string
+  showPlayer: boolean
+  autoplay: boolean
+  loop: boolean
+}
+
+export interface SiteThemeConfig {
+  grayActive: boolean
+  grayLabel?: string
+  music?: SiteThemeMusic | null
+}
+
 export interface NavSite {
   id: string
   categoryId: string

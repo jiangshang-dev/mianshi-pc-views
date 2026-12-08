@@ -41,6 +41,22 @@ html, body, #app {
 }
 html { overflow-x: hidden; }
 
+/* 特殊日子整站灰度：用覆盖层的 backdrop-filter，避免 filter 破坏 fixed 元素 */
+html.site-gray body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  -webkit-backdrop-filter: grayscale(1);
+  backdrop-filter: grayscale(1);
+}
+@supports not ((backdrop-filter: grayscale(1)) or (-webkit-backdrop-filter: grayscale(1))) {
+  html.site-gray {
+    filter: grayscale(1);
+  }
+}
+
 a { color: inherit; text-decoration: none; }
 
 button { font-family: inherit; }

@@ -39,6 +39,7 @@ import type {
   VideoToggleResult,
   SpaceMemberPlan,
   SpaceMemberSetting,
+  SiteThemeConfig,
   EarningMe,
   WalletMe,
 } from '@/types/models'
@@ -156,8 +157,11 @@ export const videoApi = {
   deleteComment: (id: string) => post<string>(`/api/videos/comments/${id}/delete`),
 }
 
-export const spaceApi = {
-  memberPlans: () => get<SpaceMemberSetting>('/api/space/member/plans'),
+export const siteApi = {
+  theme: () => get<SiteThemeConfig>('/api/site/theme'),
+}
+
+export const spaceApi = {  memberPlans: () => get<SpaceMemberSetting>('/api/space/member/plans'),
   saveMemberPlan: (payload: Partial<SpaceMemberPlan> & { name: string; durationDays: number; priceFen: number }) =>
     post<SpaceMemberSetting>('/api/space/member/plans', payload),
   deleteMemberPlan: (id: string) => post<SpaceMemberSetting>(`/api/space/member/plans/${id}/delete`),

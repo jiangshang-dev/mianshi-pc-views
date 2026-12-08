@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import HomeHeader from '@/components/home/HomeHeader.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import CustomerServiceWidget from '@/components/CustomerServiceWidget.vue'
+import BgMusicPlayer from '@/components/common/BgMusicPlayer.vue'
 
 const route = useRoute()
 const motto = computed(() => (route.meta.motto as string) || undefined)
@@ -17,6 +18,7 @@ const motto = computed(() => (route.meta.motto as string) || undefined)
     </main>
     <SiteFooter />
     <CustomerServiceWidget />
+    <BgMusicPlayer />
   </div>
 </template>
 
