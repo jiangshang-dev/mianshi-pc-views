@@ -30,6 +30,7 @@ import type {
   QuestionItem,
   ResumeInfo,
   NavGroup,
+  NavUserSite,
   TodayStudy,
   UserInfo,
   VideoItem,
@@ -38,6 +39,8 @@ import type {
   VideoVoteResult,
   VideoToggleResult,
   SpaceMemberPlan,
+  SpaceMemberOrder,
+  SpaceMemberPublic,
   SpaceMemberSetting,
   SiteThemeConfig,
   EarningMe,
@@ -166,10 +169,19 @@ export const spaceApi = {  memberPlans: () => get<SpaceMemberSetting>('/api/spac
     post<SpaceMemberSetting>('/api/space/member/plans', payload),
   deleteMemberPlan: (id: string) => post<SpaceMemberSetting>(`/api/space/member/plans/${id}/delete`),
   setMemberEnabled: (enabled: number) => post<SpaceMemberSetting>('/api/space/member/enable', { enabled }),
+  ownerMember: (ownerUserId: string) =>
+    get<SpaceMemberPublic>(`/api/space/member/public/${ownerUserId}`),
+  createOrder: (ownerUserId: string, planId: string, channel = 'alipay') =>
+    post<SpaceMemberOrder>('/api/space/member/order', { ownerUserId, planId, channel }),
+  getOrder: (orderId: string) => get<SpaceMemberOrder>(`/api/space/member/order/${orderId}`),
+  syncOrder: (orderId: string) => post<SpaceMemberOrder>(`/api/space/member/order/${orderId}/sync`),
 }
 
 export const navApi = {
   groups: () => get<NavGroup[]>('/api/nav/groups'),
+  my: () => get<NavUserSite[]>('/api/nav/my'),
+  saveMy: (payload: NavUserSite) => post<NavUserSite>('/api/nav/my/save', payload),
+  removeMy: (id: string) => post<string>(`/api/nav/my/${id}/delete`),
 }
 
 export const walletApi = {

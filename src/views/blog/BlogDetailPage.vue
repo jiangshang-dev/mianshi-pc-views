@@ -35,6 +35,12 @@ const isOwnerPreview = computed(
   () => previewMode.value && article.value != null && article.value.status !== 1,
 )
 
+const isAuthor = computed(() => {
+  const uid = userStore.user?.id
+  const authorId = article.value?.authorUserId
+  return uid != null && authorId != null && String(uid) === String(authorId)
+})
+
 const previewTitle = computed(() => {
   const st = article.value?.status
   if (st === 2) return '预览 · 已驳回 · 仅自己可见'
@@ -122,6 +128,12 @@ async function toggle(kind: 'like' | 'favorite') {
   }
 }
 
+function openSpaceMemberPage() {
+  const owner = article.value?.authorUserId
+  if (!owner) return
+  window.open(`/space/${owner}/member`, '_blank', 'noopener')
+}
+
 async function unlockArticle() {
   if (!ensureLogin()) return
   unlocking.value = true
@@ -203,7 +215,20 @@ watch(() => [route.params.id, route.query.preview], () => void load(), { immedia
         </a-alert>
 
         <a-alert
-          v-if="article.vipLocked"
+          v-if="article.spaceVipLocked"
+          type="warning"
+          show-icon
+          message="空间会员专享全文"
+          :description="`这是 ${article.authorName || '博主'} 的空间会员专享内容，开通 TA 的空间会员后可阅读完整内容。`"
+          style="margin-bottom: 16px"
+        >
+          <template #action>
+            <a-button size="small" type="primary" @click="openSpaceMemberPage">去开通</a-button>
+          </template>
+        </a-alert>
+
+        <a-alert
+          v-else-if="article.vipLocked"
           type="warning"
           show-icon
           message="会员专享全文"
@@ -242,7 +267,12 @@ watch(() => [route.params.id, route.query.preview], () => void load(), { immedia
           <template v-if="!isOwnerPreview"> · 阅读 {{ countText(article.viewCount) }}</template>
         </div>
         <MarkdownView :content="article.content" />
-        <PanLinkList v-if="!isOwnerPreview" :links="article.panLinks || []" />
+        <PanLinkList
+          v-if="!isOwnerPreview"
+          :links="article.panLinks || []"
+          :is-author="isAuthor"
+          :owner-user-id="String(article.authorUserId || '')"
+        />
 
         <template v-if="!isOwnerPreview">
           <div class="ops">

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { message, Modal } from 'ant-design-vue'
 import { CloudDownloadOutlined, LockOutlined } from '@ant-design/icons-vue'
 import { panLinkApi } from '@/api'
 import { useUserStore } from '@/stores/user'
 import type { PanLink, PanLinkUnlock } from '@/types/models'
 
-const props = defineProps<{ links: PanLink[] }>()
+const props = defineProps<{ links: PanLink[]; isAuthor?: boolean; ownerUserId?: string }>()
 const router = useRouter()
 const userStore = useUserStore()
 const unlocked = ref<Record<string, PanLinkUnlock>>({})
@@ -25,6 +25,19 @@ const accessNames: Record<string, string> = {
   SPACE_VIP: '空间会员',
 }
 
+function lockText(link: PanLink) {
+  if (props.isAuthor) return '你发布的资源，点击查看'
+  if (!userStore.loggedIn) return '登录并解锁后可见'
+  if (link.accessType === 'PLATFORM_VIP') return '需要平台会员，解锁后可见'
+  if (link.accessType === 'SPACE_VIP') return '需要空间会员，解锁后可见'
+  return '解锁后可见'
+}
+
+function unlockText(link: PanLink) {
+  if (!userStore.loggedIn) return '登录解锁'
+  return props.isAuthor ? '查看链接' : '解锁链接'
+}
+
 async function unlock(link: PanLink) {
   if (!userStore.loggedIn) {
     router.push({ path: '/login', query: { redirect: window.location.pathname } })
@@ -34,7 +47,25 @@ async function unlock(link: PanLink) {
   try {
     unlocked.value[link.resourceId] = await panLinkApi.unlock(link.resourceId)
   } catch (e) {
-    message.error((e as Error).message)
+    const text = (e as Error).message || ''
+    if (link.accessType === 'SPACE_VIP' || link.accessType === 'PLATFORM_VIP') {
+      const memberLabel = link.accessType === 'SPACE_VIP' ? '空间会员' : '平台会员'
+      const target =
+        link.accessType === 'SPACE_VIP' && props.ownerUserId
+          ? `/space/${props.ownerUserId}/member`
+          : '/member'
+      Modal.confirm({
+        title: '需要开通会员',
+        content: `该资源需要${memberLabel}才能查看${text ? `（${text}）` : ''}，是否前往开通？`,
+        okText: '开通会员',
+        cancelText: '取消',
+        onOk() {
+          window.open(target, '_blank', 'noopener')
+        },
+      })
+      return
+    }
+    message.error(text || '解锁失败')
   } finally {
     loadingId.value = ''
   }
@@ -74,9 +105,9 @@ async function copy(text: string) {
         </button>
       </template>
       <template v-else>
-        <span class="pan-lock"><LockOutlined /> 登录并解锁后可见</span>
+        <span class="pan-lock"><LockOutlined /> {{ lockText(link) }}</span>
         <button type="button" class="mini primary" :disabled="loadingId === link.resourceId" @click="unlock(link)">
-          {{ loadingId === link.resourceId ? '解锁中...' : '解锁链接' }}
+          {{ loadingId === link.resourceId ? '解锁中...' : unlockText(link) }}
         </button>
       </template>
     </div>

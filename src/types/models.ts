@@ -100,6 +100,8 @@ export interface BlogArticle {
   rejectReason?: string
   vipOnly?: boolean
   vipLocked?: boolean
+  spaceVipLocked?: boolean
+  spacePlanIds?: string
   accessType?: string
   payPoints?: number
   payLocked?: boolean
@@ -228,6 +230,27 @@ export interface SpaceMemberSetting {
   plans: SpaceMemberPlan[]
 }
 
+export interface SpaceMemberPublicPlan {
+  id: string
+  name: string
+  subtitle?: string
+  durationDays: number
+  priceFen: number
+  originalPriceFen?: number
+  benefits?: string
+}
+
+export interface SpaceMemberPublic {
+  ownerUserId: string
+  spaceId?: string
+  spaceName?: string
+  memberEnabled: number
+  joined: boolean
+  planId?: string
+  endTime?: string
+  plans: SpaceMemberPublicPlan[]
+}
+
 export interface ChunkUploadResult {
   fileUrl: string
   objectKey: string
@@ -266,6 +289,15 @@ export interface NavGroup {
   name: string
   icon?: string
   sites: NavSite[]
+}
+
+export interface NavUserSite {
+  id?: string
+  name: string
+  url: string
+  icon?: string
+  description?: string
+  sortNo?: number
 }
 
 export interface WalletLedgerRow {
@@ -563,6 +595,22 @@ export interface PcMemberOrder {
   status?: string
   payUrl?: string
   qrCode?: string
+}
+
+export interface SpaceMemberOrder {
+  orderId: string
+  orderNo?: string
+  ownerUserId?: string
+  spaceId?: string
+  spaceName?: string
+  planId?: string
+  planName?: string
+  amountFen?: number
+  channel?: 'alipay' | string
+  status?: string
+  qrCode?: string
+  payUrl?: string
+  endTime?: string
 }
 
 export interface FavoriteQuestion {

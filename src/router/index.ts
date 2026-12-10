@@ -138,6 +138,18 @@ const router = createRouter({
           component: () => import('@/views/space/SpaceMemberPage.vue'),
           meta: { title: '空间会员设置', auth: true, noindex: true },
         },
+        {
+          path: 'space/member/pay',
+          name: 'space-member-pay',
+          component: () => import('@/views/space/SpaceMemberPayPage.vue'),
+          meta: { title: '开通空间会员', auth: true, noindex: true },
+        },
+        {
+          path: 'space/:id/member',
+          name: 'space-member-public',
+          component: () => import('@/views/space/SpaceMemberPublicPage.vue'),
+          meta: { title: '空间会员' },
+        },
 
         {
           path: 'mall',

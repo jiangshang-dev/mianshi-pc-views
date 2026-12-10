@@ -3,9 +3,9 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { MdEditor } from 'md-editor-v3'
-import { blogApi, uploadFile } from '@/api'
+import { blogApi, spaceApi, uploadFile } from '@/api'
 import PanLinkEditor from '@/components/common/PanLinkEditor.vue'
-import type { BlogCategory, PanLinkInput } from '@/types/models'
+import type { BlogCategory, PanLinkInput, SpaceMemberPlan } from '@/types/models'
 import { fileUrl } from '@/utils/format'
 
 const route = useRoute()
@@ -24,8 +24,22 @@ const form = reactive({
   content: '',
   accessType: 'FREE',
   payPoints: 10,
+  spacePlanIds: [] as string[],
   panLinks: [] as PanLinkInput[],
 })
+
+const myPlans = ref<SpaceMemberPlan[]>([])
+
+const planOptions = computed(() => myPlans.value.map((plan) => ({ label: plan.name, value: plan.id })))
+
+async function loadMyPlans() {
+  try {
+    const setting = await spaceApi.memberPlans()
+    myPlans.value = setting?.plans || []
+  } catch {
+    myPlans.value = []
+  }
+}
 
 const coverPreview = computed(() => fileUrl(form.coverUrl))
 
@@ -33,6 +47,7 @@ onMounted(async () => {
   loading.value = true
   try {
     cats.value = await blogApi.categories()
+    void loadMyPlans()
     const id = typeof route.query.id === 'string' ? route.query.id : ''
     if (id) {
       const mine = await blogApi.mineDetail(id)
@@ -45,6 +60,7 @@ onMounted(async () => {
         content: mine.content || '',
         accessType: mine.accessType || 'FREE',
         payPoints: mine.payPoints || 10,
+        spacePlanIds: (mine.spacePlanIds || '').split(',').filter(Boolean),
       })
       existingPanCount.value = mine.panLinks?.length || 0
     }
@@ -82,6 +98,9 @@ async function submit() {
   if (form.accessType === 'PAID' && (!form.payPoints || form.payPoints <= 0)) {
     return message.warning('请设置付费阅读所需积分')
   }
+  if (form.accessType === 'SPACE_VIP' && !myPlans.value.length) {
+    return message.warning('你还没有空间会员套餐，请先到「个人中心 → 空间会员定价」创建套餐')
+  }
   submitting.value = true
   try {
     await blogApi.submit({
@@ -93,6 +112,7 @@ async function submit() {
       content: form.content,
       accessType: form.accessType,
       payPoints: form.accessType === 'PAID' ? form.payPoints : 0,
+      spacePlanIds: form.accessType === 'SPACE_VIP' ? form.spacePlanIds.join(',') : '',
       panLinks: panTouched.value ? form.panLinks : undefined,
     })
     message.success('已提交，等待人工审核。通过后会在 App 和网站展示')
@@ -164,6 +184,7 @@ async function submit() {
               <a-radio-group v-model:value="form.accessType">
                 <a-radio value="FREE">免费</a-radio>
                 <a-radio value="PLATFORM_VIP">平台会员</a-radio>
+                <a-radio value="SPACE_VIP">空间会员</a-radio>
                 <a-radio value="PAID">收费（积分）</a-radio>
               </a-radio-group>
               <div v-if="form.accessType === 'PAID'" class="points-input">
@@ -171,9 +192,21 @@ async function submit() {
                 <a-input-number v-model:value="form.payPoints" :min="1" :max="100000" style="width: 110px" />
                 <span>积分</span>
               </div>
+              <div v-if="form.accessType === 'SPACE_VIP'" class="points-input plan-select">
+                <span>可读套餐</span>
+                <a-select
+                  v-model:value="form.spacePlanIds"
+                  mode="multiple"
+                  allow-clear
+                  style="min-width: 260px"
+                  :options="planOptions"
+                  placeholder="不选表示你的任意套餐都可读"
+                  :not-found-content="'还没有套餐，请先到「个人中心 → 空间会员定价」创建'"
+                />
+              </div>
             </div>
             <div class="access-tip">
-              免费：所有人可读；平台会员：需开通平台会员；收费：读者用积分解锁全文。
+              免费：所有人可读；平台会员：需开通平台会员；空间会员：仅开通你空间会员的粉丝可读，可指定套餐；收费：读者用积分解锁全文。
             </div>
           </a-form-item>
 
